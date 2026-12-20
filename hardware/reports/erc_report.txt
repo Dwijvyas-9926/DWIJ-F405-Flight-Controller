@@ -1,0 +1,16 @@
+SCRIPTED ERC REPORT - DWIJ-F405 V1
+========================================
+Source netlist: fc_v1.xml exported by kicad-cli 7.0.11
+Components: 85   Nets: 78   Design nets checked: 56   NC pins: 22
+Errors: 0   Warnings: 6
+
+[WARN] net-name: BEEPER_G: KiCad named it 'Net-(Q801-G)'
+[WARN] net-name: BOOT1: KiCad named it 'Net-(U101-PB2)'
+[WARN] net-name: LED0_A: KiCad named it 'Net-(D802-A)'
+[WARN] net-name: LED1_A: KiCad named it 'Net-(D803-A)'
+[WARN] net-name: LED_STRIP_OUT: KiCad named it 'Net-(J803-Pin_3)'
+[WARN] net-name: PWR_LED_A: KiCad named it 'Net-(D204-A)'
+
+Checks run: design-vs-netlist pin match (every pin), net split/merge, NC isolation, single-pin nets,
+undriven power inputs, multiple drivers, footprint assigned and present in library, duplicate refs, missing parts.
+NOT a substitute for KiCad's own ERC (Inspect > Electrical Rules Checker) - run that in KiCad 7/8 on your PC.

@@ -1,0 +1,21 @@
+# Text files with LF line endings
+*.md            text eol=lf
+*.py            text eol=lf
+*.h             text eol=lf
+*.csv           text eol=lf
+*.kicad_pro     text eol=lf
+*.kicad_sch     text eol=lf
+*.kicad_pcb     text eol=lf
+*.kicad_sym     text eol=lf
+*.kicad_mod     text eol=lf
+fp-lib-table    text eol=lf
+sym-lib-table   text eol=lf
+# Gerbers / drill: keep byte-exact
+*.gtl *.gbl *.gts *.gbs *.gto *.gbo *.gtp *.gbp *.gm1 *.drl *.gbrjob -text
+# Binary
+*.hex   -text
+*.zip   binary
+*.pdf   binary
+*.png   binary
+*.stl   binary
+*.step  -text

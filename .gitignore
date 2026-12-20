@@ -1,0 +1,26 @@
+# KiCad temporary / local files
+*.lck
+*-backups/
+*.kicad_prl
+fp-info-cache
+_autosave-*
+*.bak
+*-bak
+\#auto_saved_files#
+.history/
+*.kicad_pcb-bak
+*.kicad_sch-bak
+
+# Generated output (regenerate from source)
+mechanical/antivibration-mount/generated/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

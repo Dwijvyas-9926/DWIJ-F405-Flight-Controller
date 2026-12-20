@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DWIJ-F405 V1 — Flight Controller Build Guide</title>
+<style>
+:root{
+  --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1d1b; --muted:#5f5e5a; --line:#d8d5cc; --soft:#f1efe8;
+  --accent:#1d6fb8; --accent-soft:#e6f1fb; --warn:#a85c00; --warn-soft:#fdf1dc; --bad:#a32d2d; --bad-soft:#fcebeb;
+  --good:#2f6b12; --good-soft:#eaf3de;
+  --pwr:#c2410c; --sig:#1d6fb8; --gnd:#444441; --sens:#0f766e; --mcu:#534ab7;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#161614; --panel:#1f1f1c; --ink:#ecebe6; --muted:#a9a79f; --line:#3a3935; --soft:#2a2a26;
+    --accent:#6aaef0; --accent-soft:#16283a; --warn:#f0a24a; --warn-soft:#33260f; --bad:#f08a8a; --bad-soft:#3a1818;
+    --good:#97c459; --good-soft:#1f2c12; --pwr:#f08a5d; --sig:#6aaef0; --gnd:#b4b2a9; --sens:#5dcaa5; --mcu:#a8a0f0; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;min-height:100vh}
+nav{position:sticky;top:0;height:100vh;overflow:auto;width:280px;flex:none;border-right:1px solid var(--line);padding:24px 18px;background:var(--panel)}
+nav h2{font-size:14px;margin:0 0 12px;color:var(--muted);text-transform:none;letter-spacing:.02em}
+nav a{display:block;color:var(--ink);text-decoration:none;font-size:14px;padding:4px 8px;border-radius:6px}
+nav a:hover{background:var(--soft)}
+nav .sub{padding-left:22px;font-size:13px;color:var(--muted)}
+main{flex:1;max-width:980px;padding:40px 48px 120px}
+h1{font-size:32px;line-height:1.2;margin:0 0 8px}
+h2{font-size:24px;margin:56px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:32px 0 8px}
+h4{font-size:15px;margin:20px 0 6px;color:var(--muted)}
+p{margin:8px 0 12px}
+code,.mono{font-family:var(--mono);font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:14px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+.lead{font-size:18px;color:var(--muted)}
+.box{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0;margin:16px 0}
+.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.good{border-left-color:var(--good);background:var(--good-soft)}
+.box b:first-child{display:block;margin-bottom:4px}
+figure{margin:20px 0 28px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--ink)}
+svg .t-muted{fill:var(--muted)}
+svg .t-pwr{fill:var(--pwr)} svg .t-sig{fill:var(--sig)} svg .t-sens{fill:var(--sens)} svg .t-mcu{fill:var(--mcu)} svg .t-bad{fill:var(--bad)}
+svg .bx{fill:var(--panel);stroke:var(--muted);stroke-width:1.2}
+svg .bx-pwr{fill:none;stroke:var(--pwr);stroke-width:1.6}
+svg .bx-mcu{fill:none;stroke:var(--mcu);stroke-width:2}
+svg .bx-sens{fill:none;stroke:var(--sens);stroke-width:1.6}
+svg .bx-sig{fill:none;stroke:var(--sig);stroke-width:1.4}
+svg .w{stroke:var(--ink);stroke-width:1.3;fill:none}
+svg .w-pwr{stroke:var(--pwr);stroke-width:1.6;fill:none}
+svg .w-sig{stroke:var(--sig);stroke-width:1.4;fill:none}
+svg .w-sens{stroke:var(--sens);stroke-width:1.6;fill:none}
+svg .w-gnd{stroke:var(--gnd);stroke-width:1.3;fill:none}
+svg .dash{stroke-dasharray:5 4}
+svg .dot{fill:var(--ink)}
+svg .fill-soft{fill:var(--soft);stroke:var(--line)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle;background:currentColor}
+.lg-pwr{color:var(--pwr)}.lg-sig{color:var(--sig)}.lg-sens{color:var(--sens)}.lg-gnd{color:var(--gnd)}.lg-mcu{color:var(--mcu)}
+.chk li{list-style:none;margin-left:-20px}
+.chk li::before{content:"☐ ";color:var(--accent)}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:900px){nav{display:none}main{padding:24px 18px}.grid2{grid-template-columns:1fr}}
+.small{font-size:13px;color:var(--muted)}
+ol li, ul li{margin:4px 0}
+.pinmap td:first-child{font-family:var(--mono)}
+.tag-pwr{color:var(--pwr);font-weight:600}.tag-sig{color:var(--sig);font-weight:600}.tag-sens{color:var(--sens);font-weight:600}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <h2>Contents</h2>
+  <a href="#s1">1. V1 in one page</a>
+  <a href="#s2">2. What changed from the first guide</a>
+  <a href="#s3">3. System architecture</a>
+  <a href="#s4">4. How V1 flies stable</a>
+  <a href="#s5">5. KiCad project map</a>
+  <a href="#s6">6. Bill of materials</a>
+  <a href="#s7">7. Power</a>
+  <a href="#s8">8. STM32F405 MCU core</a>
+  <a href="#s9">9. 8 MHz crystal</a>
+  <a href="#s10">10. Reset, BOOT &amp; SWD</a>
+  <a href="#s11">11. USB-C &amp; ESD</a>
+  <a href="#s12">12. IMU ICM-42688-P</a>
+  <a href="#s13">13. Barometer DPS310</a>
+  <a href="#s14">14. UARTs &amp; ELRS receiver</a>
+  <a href="#s15">15. Motor outputs &amp; ESCs</a>
+  <a href="#s16">16. Battery voltage sensing</a>
+  <a href="#s17">17. Beeper, LEDs, LED strip</a>
+  <a href="#s18">18. Complete pin map</a>
+  <a href="#s19">19. Two-layer PCB &amp; mounting</a>
+  <a href="#s20">20. Assembly (hybrid)</a>
+  <a href="#s21">21. Betaflight firmware</a>
+  <a href="#s22">22. Bring-up &amp; test plan</a>
+  <a href="#s23">23. Open items before ordering</a>
+  <a href="#s24">24. References</a>
+</nav>
+
+<main>
+<h1>DWIJ-F405 V1 — Flight Controller Build Guide</h1>
+<p class="lead">A simple STM32F405 flight controller that gives complete, stable flight on Betaflight: one IMU, one barometer, an ELRS receiver, four motors and nothing V1 doesn't need.</p>
+<p class="small">Revision V1, 25 Nov 2026. Matches the KiCad project <code>fc_v1</code> (8 schematic sheets, 86 parts). Part references (U101, C301 …) are the same in this guide, the schematic and the BOM. Facts marked "verified" were checked against the manufacturer document listed in section 24.</p>
+
+<!-- =========================== 1 =========================== -->
+<h2 id="s1">1. V1 in one page</h2>
+<table>
+<tr><th>Item</th><th>V1 decision</th></tr>
+<tr><td>MCU</td><td>STM32F405RGT6, LQFP-64, 168 MHz, 1 MB flash</td></tr>
+<tr><td>IMU (gyro + accelerometer)</td><td>TDK ICM-42688-P on its own SPI bus (SPI1)</td></tr>
+<tr><td>Barometer</td><td>Infineon DPS310 on I2C1, address 0x76</td></tr>
+<tr><td>Receiver</td><td>ELRS, CRSF protocol, on UART2</td></tr>
+<tr><td>Serial ports</td><td>5 UARTs (UART1–UART5), each on a 4-pin header</td></tr>
+<tr><td>Motors</td><td>4 outputs (signal + GND), for EMAX Bullet 35A ESCs</td></tr>
+<tr><td>Battery</td><td>3S–6S LiPo; voltage monitored up to 25.2 V</td></tr>
+<tr><td>Power input</td><td>External regulated 5 V BEC (≥ 2 A) + USB-C</td></tr>
+<tr><td>Debug</td><td>SWD header (PA13/PA14 kept free)</td></tr>
+<tr><td>PCB</td><td>70 × 40 mm, 2 layers, 1.6 mm FR-4, 1 oz copper, <b>no mounting holes</b></td></tr>
+<tr><td>Not in V1</td><td>GPS, compass, analog OSD, blackbox flash/SD card, current sensor, onboard battery regulator</td></tr>
+<tr><td>Firmware</td><td>Betaflight with a custom board config <code>DWIJF405</code> (draft)</td></tr>
+<tr><td>Assembly</td><td>Factory: all SMD parts. You: headers, BOOT switch, 3 LEDs</td></tr>
+</table>
+<div class="box good"><b>What "simple but stable" means here</b>Betaflight needs only five things to fly stable in acro/angle mode: a clean gyro signal, a fast MCU, correct motor outputs, a reliable receiver link and stable power. V1 contains exactly those, done properly, plus a barometer and battery monitoring for safety. Everything else was removed to cut the number of things that can go wrong on a first board.</div>
+
+<!-- =========================== 2 =========================== -->
+<h2 id="s2">2. What changed from the first guide</h2>
+<table>
+<tr><th>Area</th><th>First guide</th><th>V1 (this guide)</th><th>Why</th></tr>
+<tr><td>Board</td><td>36 × 36 mm, 4 layers, 30.5 mm holes</td><td><b>70 × 40 mm, 2 layers, no holes</b></td><td>Your decision: cheaper, easier to hand-work. Needs careful ground layout and a mounting carrier (section 19)</td></tr>
+<tr><td>Firmware</td><td>Official MATEKF405TE, unchanged</td><td><b>Custom config DWIJF405</b></td><td>The hardware now differs (LEDs moved, peripherals removed)</td></tr>
+<tr><td>UARTs</td><td>6</td><td><b>5</b> (UART6 removed)</td><td>Requirement</td></tr>
+<tr><td>GPS / compass</td><td>GPS on UART1, compass on I2C</td><td><b>Removed</b></td><td>Not needed for acro/angle flight</td></tr>
+<tr><td>Status LEDs</td><td>PA14/PA13, shared with SWD</td><td><b>PB5 / PB6</b></td><td>SWD works at any time, even while Betaflight runs</td></tr>
+<tr><td>Motors</td><td>4 + pads for M5–M8</td><td><b>4 only</b></td><td>Quad only</td></tr>
+<tr><td>Gyro decoupling</td><td>100 nF per supply pin</td><td><b>VDD: 100 nF + 2.2 µF, VDDIO: 10 nF</b></td><td>Exactly TDK's recommended values</td></tr>
+<tr><td>Connections</td><td>Solder pads</td><td><b>2.54 mm headers</b></td><td>Easy to hand-solder; room on the bigger board</td></tr>
+<tr><td>Passives</td><td>0402</td><td><b>0603</b> (10 µF and 4.7 µF in 0805)</td><td>Reworkable with a normal iron</td></tr>
+<tr><td>Test points</td><td>—</td><td><b>8 test pads</b> for rails and key signals</td><td>Faster bring-up and fault finding</td></tr>
+<tr><td>Crystal</td><td>Any 8 MHz, CL 10–12 pF</td><td><b>YXC X32258MOB4SI</b> (8 MHz, CL 12 pF) + 15 pF loads</td><td>Concrete orderable part (LCSC C2682775)</td></tr>
+</table>
+<p>Kept unchanged: MCU, IMU on SPI1 (same pins), DPS310 on I2C1, UART pin pairs, motor pins, battery divider, beeper circuit, power architecture (diode-OR + two LDOs), USB-C circuit, BOOT circuit.</p>
+
+<!-- =========================== 3 =========================== -->
+<h2 id="s3">3. System architecture</h2>
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-label="Whole drone wiring V1">
+  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <text x="20" y="28" font-size="16" font-weight="600">Battery current never passes through the flight controller</text>
+  <rect class="bx-pwr" x="20" y="60" width="150" height="64" rx="8"/>
+  <text x="95" y="88" text-anchor="middle" font-weight="600">Battery</text>
+  <text x="95" y="108" text-anchor="middle" font-size="13" class="t-muted">3S–6S LiPo</text>
+  <rect class="bx-pwr" x="230" y="50" width="220" height="84" rx="8"/>
+  <text x="340" y="76" text-anchor="middle" font-weight="600">PDB + 5 V BEC (≥ 2 A)</text>
+  <text x="340" y="96" text-anchor="middle" font-size="13" class="t-muted">low-ESR 35 V cap</text>
+  <text x="340" y="114" text-anchor="middle" font-size="13" class="t-muted">470–1000 µF on battery input</text>
+  <line x1="170" y1="92" x2="226" y2="92" class="w-pwr" marker-end="url(#a1)" style="color:var(--pwr)"/>
+  <rect class="bx" x="520" y="40" width="170" height="40" rx="6"/><text x="605" y="65" text-anchor="middle" font-size="14">ESC 1 → Motor 1</text>
+  <rect class="bx" x="520" y="88" width="170" height="40" rx="6"/><text x="605" y="113" text-anchor="middle" font-size="14">ESC 2 → Motor 2</text>
+  <rect class="bx" x="520" y="136" width="170" height="40" rx="6"/><text x="605" y="161" text-anchor="middle" font-size="14">ESC 3 → Motor 3</text>
+  <rect class="bx" x="520" y="184" width="170" height="40" rx="6"/><text x="605" y="209" text-anchor="middle" font-size="14">ESC 4 → Motor 4</text>
+  <text x="605" y="244" text-anchor="middle" font-size="12" class="t-muted">EMAX Bullet 35A ×4 (no BEC)</text>
+  <path d="M450 92 H490 V60 H516 M490 92 V108 H516 M490 108 V156 H516 M490 156 V204 H516" class="w-pwr"/>
+  <rect class="bx-mcu" x="230" y="290" width="220" height="110" rx="10"/>
+  <text x="340" y="320" text-anchor="middle" font-weight="600" class="t-mcu">DWIJ-F405 V1</text>
+  <text x="340" y="342" text-anchor="middle" font-size="13" class="t-muted">70 × 40 mm, on a soft-mounted</text>
+  <text x="340" y="360" text-anchor="middle" font-size="13" class="t-muted">carrier (no holes)</text>
+  <line x1="300" y1="134" x2="300" y2="286" class="w-pwr" marker-end="url(#a1)" style="color:var(--pwr)"/>
+  <text x="292" y="215" text-anchor="end" font-size="13" class="t-pwr">5 V + GND → J201</text>
+  <line x1="380" y1="134" x2="380" y2="286" class="w-pwr dash" marker-end="url(#a1)" style="color:var(--pwr)"/>
+  <text x="388" y="215" font-size="13" class="t-pwr">VBAT sense → J801</text>
+  <path d="M450 330 H760 V60 H694" class="w-sig" marker-end="url(#a1)" style="color:var(--sig)"/>
+  <path d="M760 108 H694 M760 156 H694 M760 204 H694" class="w-sig" marker-end="url(#a1)" style="color:var(--sig)"/>
+  <text x="770" y="140" font-size="13" class="t-sig">J601–J604</text>
+  <text x="770" y="158" font-size="13" class="t-sig">signal + GND</text>
+  <rect class="bx" x="20" y="300" width="150" height="56" rx="8"/>
+  <text x="95" y="324" text-anchor="middle" font-weight="600" font-size="14">ELRS receiver</text>
+  <text x="95" y="343" text-anchor="middle" font-size="12" class="t-muted">J501 (UART2, CRSF)</text>
+  <line x1="170" y1="328" x2="226" y2="328" class="w-sig" marker-start="url(#a1)" marker-end="url(#a1)" style="color:var(--sig)"/>
+  <rect class="bx" x="20" y="372" width="150" height="44" rx="8"/>
+  <text x="95" y="399" text-anchor="middle" font-size="14">5 V buzzer (J802)</text>
+  <line x1="226" y1="388" x2="170" y2="394" class="w-sig" marker-end="url(#a1)" style="color:var(--sig)"/>
+  <rect class="bx" x="520" y="372" width="170" height="44" rx="8"/>
+  <text x="605" y="399" text-anchor="middle" font-size="14">Laptop (USB-C J701)</text>
+  <line x1="450" y1="388" x2="516" y2="394" class="w-sig" marker-start="url(#a1)" marker-end="url(#a1)" style="color:var(--sig)"/>
+</svg>
+<div class="legend"><span class="lg-pwr">power</span><span class="lg-sig">signal</span></div>
+<figcaption>The FC gets clean 5 V and a thin battery-sense wire. It sends four motor signals and talks to the receiver.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 900 470" role="img" aria-label="FC internal block diagram V1">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <text x="20" y="28" font-size="16" font-weight="600">Inside the board: the gyro has a bus and a power rail of its own</text>
+  <rect class="bx-mcu" x="330" y="140" width="240" height="210" rx="12"/>
+  <text x="450" y="235" text-anchor="middle" font-size="20" font-weight="700" class="t-mcu">U101 STM32F405</text>
+  <text x="450" y="259" text-anchor="middle" font-size="13" class="t-muted">sheet 1 · MCU Core</text>
+  <rect class="bx-pwr" x="330" y="48" width="240" height="56" rx="8"/>
+  <text x="450" y="72" text-anchor="middle" font-weight="600" class="t-pwr">Power (sheet 2)</text>
+  <text x="450" y="92" text-anchor="middle" font-size="12" class="t-muted">+3V3 · +3V3_SENS · VDDA</text>
+  <line x1="450" y1="104" x2="450" y2="136" class="w-pwr" marker-end="url(#a2)" style="color:var(--pwr)"/>
+  <rect class="bx-sens" x="30" y="140" width="220" height="70" rx="8"/>
+  <text x="140" y="166" text-anchor="middle" font-weight="600" class="t-sens">U301 ICM-42688-P</text>
+  <text x="140" y="186" text-anchor="middle" font-size="12" class="t-muted">SPI1 PA5/PB4/PA7, CS PC14</text>
+  <text x="140" y="202" text-anchor="middle" font-size="12" class="t-muted">INT → PC15 · +3V3_SENS</text>
+  <line x1="250" y1="175" x2="326" y2="175" class="w-sens" marker-start="url(#a2)" marker-end="url(#a2)" style="color:var(--sens)"/>
+  <rect class="bx-sens" x="30" y="230" width="220" height="60" rx="8"/>
+  <text x="140" y="255" text-anchor="middle" font-weight="600" class="t-sens">U401 DPS310</text>
+  <text x="140" y="275" text-anchor="middle" font-size="12" class="t-muted">I2C1 PB8/PB7, 0x76</text>
+  <line x1="250" y1="260" x2="326" y2="260" class="w-sens" marker-start="url(#a2)" marker-end="url(#a2)" style="color:var(--sens)"/>
+  <rect class="bx" x="30" y="310" width="220" height="56" rx="8"/>
+  <text x="140" y="334" text-anchor="middle" font-weight="600">Battery sense</text>
+  <text x="140" y="353" text-anchor="middle" font-size="12" class="t-muted">R801/R802 → PC4</text>
+  <line x1="250" y1="338" x2="326" y2="338" class="w" marker-end="url(#a2)" style="color:var(--ink)"/>
+  <rect class="bx-sig" x="650" y="130" width="220" height="52" rx="8"/>
+  <text x="760" y="152" text-anchor="middle" font-weight="600" class="t-sig">J501 Receiver (UART2)</text>
+  <text x="760" y="171" text-anchor="middle" font-size="12" class="t-muted">TX PA2 · RX PA3</text>
+  <line x1="574" y1="156" x2="646" y2="156" class="w-sig" marker-start="url(#a2)" marker-end="url(#a2)" style="color:var(--sig)"/>
+  <rect class="bx-sig" x="650" y="194" width="220" height="52" rx="8"/>
+  <text x="760" y="216" text-anchor="middle" font-weight="600" class="t-sig">J502–J505 UART1/3/4/5</text>
+  <text x="760" y="235" text-anchor="middle" font-size="12" class="t-muted">expansion</text>
+  <line x1="574" y1="220" x2="646" y2="220" class="w-sig" marker-start="url(#a2)" marker-end="url(#a2)" style="color:var(--sig)"/>
+  <rect class="bx-sig" x="650" y="258" width="220" height="52" rx="8"/>
+  <text x="760" y="280" text-anchor="middle" font-weight="600" class="t-sig">J601–J604 Motors</text>
+  <text x="760" y="299" text-anchor="middle" font-size="12" class="t-muted">PC9 PC8 PB15 PA8 via 47 Ω</text>
+  <line x1="574" y1="284" x2="646" y2="284" class="w-sig" marker-end="url(#a2)" style="color:var(--sig)"/>
+  <rect class="bx-sig" x="650" y="322" width="220" height="52" rx="8"/>
+  <text x="760" y="344" text-anchor="middle" font-weight="600" class="t-sig">Beeper · LEDs · LED strip</text>
+  <text x="760" y="363" text-anchor="middle" font-size="12" class="t-muted">PB9 · PB5/PB6 · PB1</text>
+  <line x1="574" y1="340" x2="646" y2="348" class="w-sig" marker-end="url(#a2)" style="color:var(--sig)"/>
+  <rect class="bx" x="200" y="400" width="160" height="52" rx="8"/>
+  <text x="280" y="422" text-anchor="middle" font-weight="600" font-size="14">Y101 8 MHz</text>
+  <text x="280" y="441" text-anchor="middle" font-size="12" class="t-muted">PH0 / PH1</text>
+  <line x1="300" y1="400" x2="360" y2="354" class="w"/>
+  <rect class="bx" x="380" y="400" width="140" height="52" rx="8"/>
+  <text x="450" y="422" text-anchor="middle" font-weight="600" font-size="14">J701 USB-C</text>
+  <text x="450" y="441" text-anchor="middle" font-size="12" class="t-muted">PA11 / PA12</text>
+  <line x1="450" y1="400" x2="450" y2="354" class="w-sig" marker-start="url(#a2)" marker-end="url(#a2)" style="color:var(--sig)"/>
+  <rect class="bx" x="540" y="400" width="160" height="52" rx="8"/>
+  <text x="620" y="422" text-anchor="middle" font-weight="600" font-size="14">J702 SWD · SW101</text>
+  <text x="620" y="441" text-anchor="middle" font-size="12" class="t-muted">PA13/PA14, NRST, BOOT0</text>
+  <line x1="600" y1="400" x2="540" y2="354" class="w"/>
+</svg>
+<div class="legend"><span class="lg-pwr">power</span><span class="lg-sens">sensor bus</span><span class="lg-sig">I/O</span><span class="lg-mcu">MCU</span></div>
+</figure>
+
+<!-- =========================== 4 =========================== -->
+<h2 id="s4">4. How V1 flies stable</h2>
+<p>Stability comes from the whole chain, not from one part. Every link below has a specific design choice behind it, and a test in section 22.</p>
+<figure>
+<svg viewBox="0 0 900 200" role="img" aria-label="Stability chain">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <text x="20" y="28" font-size="16" font-weight="600">The weakest link sets how well the drone flies</text>
+  <g font-size="13">
+  <rect class="bx-sens" x="20" y="60" width="150" height="96" rx="8"/>
+  <text x="95" y="84" text-anchor="middle" font-weight="600" class="t-sens">Clean gyro</text>
+  <text x="95" y="106" text-anchor="middle" font-size="12">own LDO + own SPI</text>
+  <text x="95" y="124" text-anchor="middle" font-size="12">centre of board</text>
+  <text x="95" y="142" text-anchor="middle" font-size="12">soft-mounted</text>
+  <rect class="bx-mcu" x="200" y="60" width="150" height="96" rx="8"/>
+  <text x="275" y="84" text-anchor="middle" font-weight="600" class="t-mcu">Fast loop</text>
+  <text x="275" y="106" text-anchor="middle" font-size="12">168 MHz F405</text>
+  <text x="275" y="124" text-anchor="middle" font-size="12">INT-synced reads</text>
+  <text x="275" y="142" text-anchor="middle" font-size="12">8 MHz crystal</text>
+  <rect class="bx-sig" x="380" y="60" width="150" height="96" rx="8"/>
+  <text x="455" y="84" text-anchor="middle" font-weight="600" class="t-sig">Clean outputs</text>
+  <text x="455" y="106" text-anchor="middle" font-size="12">proven timer pins</text>
+  <text x="455" y="124" text-anchor="middle" font-size="12">47 Ω + signal GND</text>
+  <text x="455" y="142" text-anchor="middle" font-size="12">calibrated ESCs</text>
+  <rect class="bx-sig" x="560" y="60" width="150" height="96" rx="8"/>
+  <text x="635" y="84" text-anchor="middle" font-weight="600" class="t-sig">Solid link</text>
+  <text x="635" y="106" text-anchor="middle" font-size="12">ELRS / CRSF</text>
+  <text x="635" y="124" text-anchor="middle" font-size="12">no inverter needed</text>
+  <text x="635" y="142" text-anchor="middle" font-size="12">failsafe tested</text>
+  <rect class="bx-pwr" x="740" y="60" width="140" height="96" rx="8"/>
+  <text x="810" y="84" text-anchor="middle" font-weight="600" class="t-pwr">Stable power</text>
+  <text x="810" y="106" text-anchor="middle" font-size="12">≥ 2 A BEC</text>
+  <text x="810" y="124" text-anchor="middle" font-size="12">TVS + bulk caps</text>
+  <text x="810" y="142" text-anchor="middle" font-size="12">PDB low-ESR cap</text>
+  </g>
+  <line x1="170" y1="108" x2="196" y2="108" class="w" marker-end="url(#a3)" style="color:var(--ink)"/>
+  <line x1="350" y1="108" x2="376" y2="108" class="w" marker-end="url(#a3)" style="color:var(--ink)"/>
+  <line x1="530" y1="108" x2="556" y2="108" class="w" marker-start="url(#a3)" style="color:var(--ink)"/>
+  <line x1="710" y1="108" x2="736" y2="108" class="w" marker-start="url(#a3)" style="color:var(--ink)"/>
+  <text x="450" y="186" text-anchor="middle" font-size="12" class="t-muted">Mechanics finish the job: stiff frame, balanced props, tight motor screws.</text>
+</svg>
+</figure>
+<table>
+<tr><th>Link</th><th>Design choice in V1</th><th>Section</th></tr>
+<tr><td>Clean gyro</td><td>Separate low-noise regulator U202 (7 µVrms); dedicated SPI1; TDK decoupling; gyro at the board's centre, away from regulators and motor traces; board soft-mounted on a carrier</td><td>7.4, 12, 19</td></tr>
+<tr><td>Fast, steady loop</td><td>Gyro interrupt (PC15) tells the MCU when each sample is ready; 8 MHz crystal for an exact 168 MHz clock</td><td>9, 12</td></tr>
+<tr><td>Clean motor outputs</td><td>Motor pins on the same timer channels as a proven Betaflight board; 47 Ω series resistors; ground pin next to every signal; ESC throttle calibration</td><td>15</td></tr>
+<tr><td>Reliable link</td><td>ELRS/CRSF on UART2, no inverter needed; failsafe configured and tested</td><td>14, 22</td></tr>
+<tr><td>Stable power</td><td>External 5 V BEC (≥ 2 A), TVS and bulk capacitors at the input; low-ESR capacitor on the PDB</td><td>7</td></tr>
+</table>
+
+<!-- =========================== 5 =========================== -->
+<h2 id="s5">5. KiCad project map</h2>
+<p>The project <code>fc_v1</code> has a top-level sheet that holds 8 sub-sheets. Signals that cross sheets use global labels with the same name (for example <code>SPI1_SCK</code>). Power uses power symbols (<code>+3V3</code>, <code>GND</code> …). Reference numbers tell you which sheet a part is on: U1<b>01</b> is on sheet 1, C3<b>02</b> on sheet 3.</p>
+<table>
+<tr><th>#</th><th>Sheet</th><th>Main parts</th><th>Guide section</th></tr>
+<tr><td>1</td><td>MCU Core</td><td>U101, Y101, C101–C113, FB101, R101, R102, SW101</td><td>8, 9, 10</td></tr>
+<tr><td>2</td><td>Power Management</td><td>J201, D201–D204, U201, U202, C201–C208, R201, TP201–TP205</td><td>7</td></tr>
+<tr><td>3</td><td>IMU ICM-42688-P</td><td>U301, C301–C303, R301, TP301</td><td>12</td></tr>
+<tr><td>4</td><td>Barometer DPS310</td><td>U401, C401, C402, R401, R402</td><td>13</td></tr>
+<tr><td>5</td><td>UART and CRSF Receiver</td><td>J501–J505</td><td>14</td></tr>
+<tr><td>6</td><td>Motor Outputs</td><td>R601–R604, J601–J604</td><td>15</td></tr>
+<tr><td>7</td><td>USB-C and Debug</td><td>J701, U701, R701, R702, J702</td><td>10, 11</td></tr>
+<tr><td>8</td><td>Aux I/O and Battery Sensing</td><td>J801–J803, R801–R807, C801, Q801, D801–D803, TP801, TP802</td><td>16, 17</td></tr>
+</table>
+
+<!-- =========================== 6 =========================== -->
+<h2 id="s6">6. Bill of materials</h2>
+<p>LCSC numbers are given only where they were checked. Order everything else as a JLCPCB "basic" part with the listed value and package. Stock changes daily, so check it again on order day.</p>
+<table>
+<tr><th>Refs</th><th>Part</th><th>Package</th><th>Qty</th><th>Assembly</th></tr>
+<tr><td>U101</td><td>STM32F405RGT6 (LCSC C15742)</td><td>LQFP-64</td><td>1</td><td>Factory</td></tr>
+<tr><td>U301</td><td>ICM-42688-P (LCSC C1850418)</td><td>LGA-14 2.5×3</td><td>1</td><td>Factory</td></tr>
+<tr><td>U401</td><td>DPS310XTSA1 (LCSC C130156)</td><td>LGA-8 2×2.5</td><td>1</td><td>Factory</td></tr>
+<tr><td>U201</td><td>AP7361C-33E-13, 1 A LDO — <b>exactly the -33E suffix</b></td><td>SOT-223</td><td>1</td><td>Factory</td></tr>
+<tr><td>U202</td><td>TPS7A2033PDBVR (LCSC C2862740)</td><td>SOT-23-5</td><td>1</td><td>Factory</td></tr>
+<tr><td>U701</td><td>USBLC6-2SC6</td><td>SOT-23-6</td><td>1</td><td>Factory</td></tr>
+<tr><td>Y101</td><td>YXC X32258MOB4SI, 8 MHz, CL 12 pF (LCSC C2682775)</td><td>3225</td><td>1</td><td>Factory</td></tr>
+<tr><td>J701</td><td>USB-C 16-pin receptacle (HRO TYPE-C-31-M-12 footprint)</td><td>SMD + tabs</td><td>1</td><td>Factory</td></tr>
+<tr><td>D202, D203</td><td>B5819W Schottky 40 V 1 A</td><td>SOD-123</td><td>2</td><td>Factory</td></tr>
+<tr><td>D201</td><td>SMF5.0A TVS (unidirectional)</td><td>SOD-123F</td><td>1</td><td>Factory</td></tr>
+<tr><td>Q801</td><td>AO3400A N-MOSFET</td><td>SOT-23</td><td>1</td><td>Factory</td></tr>
+<tr><td>D801</td><td>1N4148W</td><td>SOD-123</td><td>1</td><td>Factory</td></tr>
+<tr><td>FB101</td><td>Ferrite bead 600 Ω @ 100 MHz</td><td>0603</td><td>1</td><td>Factory</td></tr>
+<tr><td>C101–C105, C110, C111, C202, C206, C301, C401, C402, C801</td><td>100 nF</td><td>0603</td><td>13</td><td>Factory</td></tr>
+<tr><td>C107, C108, C208, C302</td><td>2.2 µF X5R/X7R</td><td>0603</td><td>4</td><td>Factory</td></tr>
+<tr><td>C109, C207</td><td>1 µF</td><td>0603</td><td>2</td><td>Factory</td></tr>
+<tr><td>C303</td><td>10 nF</td><td>0603</td><td>1</td><td>Factory</td></tr>
+<tr><td>C112, C113</td><td>15 pF C0G</td><td>0603</td><td>2</td><td>Factory</td></tr>
+<tr><td>C106</td><td>4.7 µF</td><td>0805</td><td>1</td><td>Factory</td></tr>
+<tr><td>C201, C203, C204</td><td>10 µF 16 V X5R</td><td>0805</td><td>3</td><td>Factory</td></tr>
+<tr><td>C205</td><td>10 µF 10 V X5R</td><td>0805</td><td>1</td><td>Factory</td></tr>
+<tr><td>R101, R102, R301, R804</td><td>10 kΩ</td><td>0603</td><td>4</td><td>Factory</td></tr>
+<tr><td>R201, R805, R806</td><td>1 kΩ</td><td>0603</td><td>3</td><td>Factory</td></tr>
+<tr><td>R801 / R802</td><td>20 kΩ 1% / 1 kΩ 1%</td><td>0603</td><td>2</td><td>Factory</td></tr>
+<tr><td>R401, R402</td><td>2.2 kΩ</td><td>0603</td><td>2</td><td>Factory</td></tr>
+<tr><td>R701, R702</td><td>5.1 kΩ 1%</td><td>0603</td><td>2</td><td>Factory</td></tr>
+<tr><td>R601–R604, R803, R807</td><td>47 Ω</td><td>0603</td><td>6</td><td>Factory</td></tr>
+<tr><td>D204, D802, D803</td><td>LED red / blue / green</td><td>0603</td><td>3</td><td>You</td></tr>
+<tr><td>SW101</td><td>Tactile switch (BOOT)</td><td>4.2×3.2 SMD</td><td>1</td><td>You</td></tr>
+<tr><td>J201, J601–J604, J801, J802</td><td>1×2 pin header 2.54 mm</td><td>THT</td><td>7</td><td>You</td></tr>
+<tr><td>J803</td><td>1×3 pin header</td><td>THT</td><td>1</td><td>You (optional)</td></tr>
+<tr><td>J501–J505</td><td>1×4 pin header</td><td>THT</td><td>5</td><td>You</td></tr>
+<tr><td>J702</td><td>1×5 pin header (SWD)</td><td>THT</td><td>1</td><td>You</td></tr>
+<tr><td>TP201–205, TP301, TP801, TP802</td><td>Test pads (copper only)</td><td>Ø1.5 mm</td><td>8</td><td>—</td></tr>
+</table>
+
+<!-- =========================== 7 =========================== -->
+<h2 id="s7">7. Power</h2>
+<p>There are six power nets. The 5 V BEC and USB are combined through two diodes into VSYS. Two separate 3.3 V regulators run from VSYS: U201 for the MCU and U202, a quiet one, for the sensors only.</p>
+<figure>
+<svg viewBox="0 0 900 420" role="img" aria-label="Power tree V1">
+  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <text x="20" y="28" font-size="16" font-weight="600">Power tree: the sensors get their own quiet regulator</text>
+  <rect class="bx-pwr" x="20" y="60" width="150" height="56" rx="8"/>
+  <text x="95" y="84" text-anchor="middle" font-weight="600">J201 5 V (BEC)</text>
+  <text x="95" y="103" text-anchor="middle" font-size="12" class="t-muted">net VIN_5V</text>
+  <rect class="bx-pwr" x="20" y="180" width="150" height="56" rx="8"/>
+  <text x="95" y="204" text-anchor="middle" font-weight="600">J701 USB VBUS</text>
+  <text x="95" y="223" text-anchor="middle" font-size="12" class="t-muted">net VBUS</text>
+  <g transform="translate(250,88)"><polygon points="0,-10 0,10 18,0" fill="none" stroke="var(--pwr)" stroke-width="1.6"/><line x1="18" y1="-10" x2="18" y2="10" stroke="var(--pwr)" stroke-width="1.8"/></g>
+  <text x="259" y="70" text-anchor="middle" font-size="12">D202 B5819W</text>
+  <g transform="translate(250,208)"><polygon points="0,-10 0,10 18,0" fill="none" stroke="var(--pwr)" stroke-width="1.6"/><line x1="18" y1="-10" x2="18" y2="10" stroke="var(--pwr)" stroke-width="1.8"/></g>
+  <text x="259" y="236" text-anchor="middle" font-size="12">D203 B5819W</text>
+  <line x1="170" y1="88" x2="250" y2="88" class="w-pwr"/><line x1="170" y1="208" x2="250" y2="208" class="w-pwr"/>
+  <path d="M268 88 H320 V208 H268" class="w-pwr"/><circle cx="320" cy="148" r="3" class="dot"/>
+  <text x="330" y="140" font-size="13" font-weight="600" class="t-pwr">VSYS ≈ 4.6 V</text>
+  <path d="M210 88 V40 H656" class="w-pwr"/><circle cx="210" cy="88" r="3" class="dot"/>
+  <rect class="bx" x="656" y="20" width="234" height="40" rx="6"/>
+  <text x="773" y="45" text-anchor="middle" font-size="12">5 V pins: J501–J505, J802, J803</text>
+  <text x="110" y="140" font-size="12" class="t-muted">D201 TVS + C201 10 µF</text>
+  <text x="110" y="155" font-size="12" class="t-muted">+ C202 100 nF at J201</text>
+  <path d="M320 148 H380 V110 H430 M380 148 V250 H430" class="w-pwr"/>
+  <rect class="bx-pwr" x="430" y="80" width="190" height="64" rx="8"/>
+  <text x="525" y="106" text-anchor="middle" font-weight="600">U201 AP7361C-33E</text>
+  <text x="525" y="126" text-anchor="middle" font-size="12" class="t-muted">1 A LDO · C204, C205, C206</text>
+  <rect class="bx-sens" x="430" y="220" width="190" height="64" rx="8"/>
+  <text x="525" y="246" text-anchor="middle" font-weight="600" class="t-sens">U202 TPS7A2033</text>
+  <text x="525" y="266" text-anchor="middle" font-size="12" class="t-muted">EN tied to IN · C207, C208</text>
+  <line x1="620" y1="112" x2="696" y2="112" class="w-pwr" marker-end="url(#a4)" style="color:var(--pwr)"/>
+  <text x="630" y="104" font-size="13" font-weight="600" class="t-pwr">+3V3</text>
+  <rect class="bx" x="700" y="86" width="180" height="56" rx="6"/>
+  <text x="790" y="108" text-anchor="middle" font-size="12">MCU, LEDs, I2C pull-ups,</text>
+  <text x="790" y="126" text-anchor="middle" font-size="12">SWD reference</text>
+  <line x1="660" y1="112" x2="660" y2="170" class="w-pwr"/><circle cx="660" cy="112" r="3" class="dot"/>
+  <rect class="bx" x="600" y="170" width="120" height="34" rx="6"/>
+  <text x="660" y="192" text-anchor="middle" font-size="12">FB101 → VDDA</text>
+  <line x1="620" y1="252" x2="696" y2="252" class="w-sens" marker-end="url(#a4)" style="color:var(--sens)"/>
+  <text x="624" y="240" font-size="12" font-weight="600" class="t-sens">+3V3_SENS</text>
+  <rect class="bx-sens" x="700" y="226" width="180" height="56" rx="6"/>
+  <text x="790" y="250" text-anchor="middle" font-size="12">U301 IMU, U401 baro,</text>
+  <text x="790" y="268" text-anchor="middle" font-size="12">R301 CS pull-up</text>
+  <rect class="fill-soft" x="20" y="320" width="860" height="80" rx="8"/>
+  <text x="36" y="346" font-size="13">USB only: VBUS → D203 → VSYS → both LDOs. MCU and sensors run, so Betaflight Configurator connects.</text>
+  <text x="36" y="368" font-size="13">The 5 V header pins sit on VIN_5V, before D202, so they stay OFF on USB only. Connect the battery (props off) to power the receiver.</text>
+  <text x="36" y="390" font-size="13">D202/D203 stop the BEC back-feeding the laptop and stop USB from trying to power the peripherals.</text>
+</svg>
+<div class="legend"><span class="lg-pwr">power</span><span class="lg-sens">quiet sensor rail</span></div>
+</figure>
+
+<h3>Current budget</h3>
+<table>
+<tr><th>Load</th><th>Rail</th><th>Current</th></tr>
+<tr><td>STM32F405 at 168 MHz</td><td>+3V3</td><td>~90 mA (DS8626 run-mode table gives the maximum)</td></tr>
+<tr><td>3 LEDs at 1 kΩ, I2C pull-ups</td><td>+3V3</td><td>~7 mA</td></tr>
+<tr><td><b>+3V3 total</b></td><td></td><td><b>~100 mA (design for 150 mA)</b></td></tr>
+<tr><td>ICM-42688-P + DPS310</td><td>+3V3_SENS</td><td>~2 mA</td></tr>
+<tr><td>ELRS receiver</td><td>VIN_5V</td><td>~100 mA</td></tr>
+<tr><td>Buzzer</td><td>VIN_5V</td><td>~30 mA</td></tr>
+<tr><td>Optional WS2812 LEDs (up to 60 mA each)</td><td>VIN_5V</td><td>0–480 mA</td></tr>
+<tr><td><b>BEC total</b></td><td></td><td><b>~0.25 A (no LED strip) to ~0.75 A → BEC rated ≥ 2 A</b></td></tr>
+</table>
+
+<h3>7.1 Input protection (VIN_5V)</h3>
+<table>
+<tr><th>Ref</th><th>Part</th><th>Connection</th><th>Why</th></tr>
+<tr><td>J201</td><td>1×2 header</td><td>pin 1 VIN_5V, pin 2 GND</td><td>BEC 5 V input. Mark + on the silkscreen</td></tr>
+<tr><td>D201</td><td>SMF5.0A TVS</td><td>cathode VIN_5V, anode GND</td><td>Clamps spikes from ESC switching, hot-plugging and ESD</td></tr>
+<tr><td>C201</td><td>10 µF 16 V 0805</td><td>VIN_5V–GND at J201</td><td>Local energy for load steps. 16 V rating keeps more real capacitance at 5 V (ceramics lose capacitance under DC bias)</td></tr>
+<tr><td>C202</td><td>100 nF</td><td>VIN_5V–GND</td><td>High-frequency noise from the wire</td></tr>
+</table>
+<div class="box warn"><b>No reverse-polarity protection</b>If the BEC is wired backwards, D201 conducts and shorts the BEC. Use a keyed or clearly marked lead, and check polarity with a meter before first power-up.</div>
+
+<h3>7.2 Diode-OR (VSYS)</h3>
+<p>D202 (VIN_5V → VSYS) and D203 (VBUS → VSYS) are B5819W Schottky diodes (40 V, 1 A). A diode only conducts anode → cathode, so whichever source is higher feeds VSYS, and current can't flow back into the other. Each drops about 0.3–0.4 V at our current. C203 (10 µF) holds VSYS steady.</p>
+
+<h3>7.3 Main regulator U201 AP7361C-33E (+3V3)</h3>
+<table>
+<tr><th>Pin (SOT-223, -E suffix)</th><th>Connection</th><th>Parts</th></tr>
+<tr><td>1 IN</td><td>VSYS</td><td>C204 10 µF (datasheet minimum 1 µF)</td></tr>
+<tr><td>2 GND (and the tab)</td><td>GND</td><td>Copper pour on the tab for cooling</td></tr>
+<tr><td>3 OUT</td><td>+3V3</td><td>C205 10 µF + C206 100 nF (≥ 2.2 µF needed for stability)</td></tr>
+</table>
+<p><b>Heat:</b> (4.65 − 3.3) V × 0.15 A ≈ 0.2 W. At about 110 °C/W (SOT-223) that's a ~22 °C rise. <b>Dropout on USB only:</b> 4.75 V − 0.35 V = 4.4 V, well above what 3.3 V needs.</p>
+<div class="box bad"><b>Order the exact suffix</b>AP7361C-33E (SOT-223) has pin order IN–GND–OUT. AP7361C-33ER (SOT-223R) is GND–OUT–IN. Fitting the wrong one reverses the regulator.</div>
+
+<h3>7.4 Sensor regulator U202 TPS7A2033 (+3V3_SENS)</h3>
+<p>The MCU draws sharp current pulses on every clock edge, which puts ripple on +3V3. MEMS gyros turn some supply ripple into <b>fake rotation</b>, and Betaflight then "corrects" motion that never happened. U202 feeds only the IMU and barometer, so it sees none of that current. It has 7 µVrms noise and 95 dB PSRR at 1 kHz.</p>
+<table>
+<tr><th>Pin (SOT-23-5)</th><th>Connection</th><th>Parts</th></tr>
+<tr><td>1 IN</td><td>VSYS</td><td>C207 1 µF</td></tr>
+<tr><td>2 GND</td><td>GND</td><td>—</td></tr>
+<tr><td>3 EN</td><td><b>VSYS (tied to IN)</b></td><td>—</td></tr>
+<tr><td>4 NC</td><td>no connection</td><td>—</td></tr>
+<tr><td>5 OUT</td><td>+3V3_SENS</td><td>C208 2.2 µF (≥ 1 µF needed)</td></tr>
+</table>
+<div class="box bad"><b>Never leave EN floating</b>EN has an internal pull-down that keeps the regulator <b>off</b> when nothing drives it. Floating EN = no gyro.</div>
+
+<h3>7.5 Power LED and test pads</h3>
+<p>D204 (red) with R201 1 kΩ from +3V3 lights whenever 3.3 V exists, with no firmware involved. Test pads TP201 VIN_5V, TP202 VSYS, TP203 +3V3, TP204 +3V3_SENS and TP205 GND let you measure every rail at bring-up.</p>
+
+<!-- =========================== 8 =========================== -->
+<h2 id="s8">8. STM32F405 MCU core (U101)</h2>
+<figure>
+<svg id="lqfp" viewBox="0 0 900 860" role="img" aria-label="STM32F405RGT6 pinout V1"></svg>
+<div class="legend"><span class="lg-pwr">power / VCAP</span><span class="lg-sens">IMU &amp; baro</span><span class="lg-sig">I/O used</span><span class="lg-mcu">clock, reset, boot, USB, SWD</span><span class="lg-gnd">unused (no-connect)</span></div>
+<figcaption>Top view, pin 1 at the dot. 1–16 down the left side, 17–32 along the bottom, 33–48 up the right side, 49–64 along the top. Pin numbers verified against ST's pin report and DS8626.</figcaption>
+</figure>
+<h3>Power pins</h3>
+<table>
+<tr><th>Pin</th><th>Name</th><th>Connect</th><th>Part</th><th>Why</th></tr>
+<tr><td>19, 32, 48, 64</td><td>VDD</td><td>+3V3</td><td>C101–C104 100 nF, one per pin</td><td>Each VDD pin feeds a different part of the chip. The capacitor must sit at its pin to supply nanosecond current pulses</td></tr>
+<tr><td>—</td><td>Bulk</td><td>+3V3</td><td>C106 4.7 µF</td><td>Reservoir for the package</td></tr>
+<tr><td>1</td><td>VBAT</td><td>+3V3</td><td>C105 100 nF</td><td>No backup battery, so treat it as another VDD pin. Never float it</td></tr>
+<tr><td>13</td><td>VDDA</td><td>+3V3 through FB101</td><td>C109 1 µF + C110 100 nF</td><td>Supplies the ADC (battery reading), PLL and reset circuit. The ferrite blocks digital noise but passes DC, so VDDA stays within a few mV of VDD</td></tr>
+<tr><td>12, 18, 63</td><td>VSSA, VSS</td><td>GND</td><td>Via at each pin</td><td>Short return path</td></tr>
+<tr><td>31 / 47</td><td><b>VCAP_1 / VCAP_2</b></td><td><b>Only to their capacitors</b></td><td>C107 / C108 2.2 µF X5R/X7R</td><td>Output of the internal ~1.2 V core regulator</td></tr>
+</table>
+<div class="box bad"><b>VCAP pins</b>Connecting VCAP_1/VCAP_2 to 3.3 V destroys the chip instantly. Leaving out C107/C108 makes the core regulator unstable, and the chip won't boot.</div>
+<h3>Unused pins</h3>
+<p>17 pins have a no-connect flag: PA4, PA6, PA15, PB0, PB3, PB10–PB14, PC0–PC3, PC6, PC7, PC13. After reset they're inputs, and Betaflight's config doesn't use them.</p>
+<p class="small">PC13–PC15 are low-drive backup-domain pins (about 3 mA, slow edges). The gyro CS (PC14) and interrupt (PC15) are fine there; Matek's proven board uses the same pins. That's also why there's no 32 kHz crystal.</p>
+
+<!-- =========================== 9 =========================== -->
+<h2 id="s9">9. 8 MHz crystal (Y101)</h2>
+<p>USB needs a 48 MHz clock accurate to about ±0.25%. The internal RC oscillator (±1%) isn't good enough, so a crystal is required. The firmware expects exactly 8 MHz (<code>SYSTEM_HSE_MHZ 8</code>).</p>
+<div class="grid2">
+<figure>
+<svg viewBox="0 0 420 260" role="img" aria-label="Crystal circuit">
+  <text x="10" y="22" font-size="14" font-weight="600">Two C0G capacitors to GND</text>
+  <rect x="20" y="60" width="110" height="140" rx="6" class="bx-mcu"/>
+  <text x="75" y="110" text-anchor="middle" font-size="12" class="t-mcu">U101</text>
+  <text x="75" y="128" text-anchor="middle" font-size="11">5 PH0-OSC_IN</text>
+  <text x="75" y="166" text-anchor="middle" font-size="11">6 PH1-OSC_OUT</text>
+  <path d="M130 100 H232 V112" class="w"/><path d="M130 180 H232 V168" class="w"/>
+  <rect x="220" y="120" width="24" height="40" rx="2" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+  <line x1="214" y1="112" x2="250" y2="112" stroke="var(--ink)" stroke-width="1.5"/><line x1="214" y1="168" x2="250" y2="168" stroke="var(--ink)" stroke-width="1.5"/>
+  <text x="262" y="145" font-size="12">Y101</text>
+  <path d="M232 100 H330 V120" class="w"/><path d="M232 180 H330 V160" class="w"/>
+  <line x1="318" y1="122" x2="342" y2="122" stroke="var(--ink)" stroke-width="2"/><line x1="318" y1="130" x2="342" y2="130" stroke="var(--ink)" stroke-width="2"/>
+  <text x="350" y="130" font-size="11">C112 15 pF</text>
+  <line x1="318" y1="150" x2="342" y2="150" stroke="var(--ink)" stroke-width="2"/><line x1="318" y1="158" x2="342" y2="158" stroke="var(--ink)" stroke-width="2"/>
+  <text x="350" y="158" font-size="11">C113 15 pF</text>
+  <line x1="330" y1="130" x2="330" y2="150" class="w-gnd"/><line x1="330" y1="140" x2="300" y2="140" class="w-gnd"/>
+  <text x="270" y="200" font-size="11">GND</text><line x1="300" y1="140" x2="300" y2="190" class="w-gnd"/>
+  <text x="10" y="236" font-size="11" class="t-muted">Y101 pins 2 and 4 (case) → GND. No traces under the crystal.</text>
+</svg>
+</figure>
+<div>
+<h4>Part</h4>
+<p>YXC X32258MOB4SI: 8 MHz, CL 12 pF, 3225 package (LCSC C2682775).</p>
+<h4>Load capacitors</h4>
+<p class="mono">C112 = C113 = 2 × (CL − C<sub>stray</sub>) = 2 × (12 − 5) = 14 pF → 15 pF C0G</p>
+<p>C<sub>stray</sub> ≈ 5 pF (MCU pins + PCB). Use <b>C0G/NP0 only</b>: X7R drifts with temperature.</p>
+<h4>Start-up margin (ST AN2867)</h4>
+<p class="mono">gm_crit = 4 × ESR × (2π·8 MHz)² × (C0 + CL)²</p>
+<p>With ESR 80 Ω, C0 3 pF, CL 12 pF: about 0.18 mA/V. Before ordering, check that this is well below the F405's HSE Gm_crit_max in DS8626, using the real ESR from the YXC datasheet.</p>
+</div>
+</div>
+
+<!-- =========================== 10 =========================== -->
+<h2 id="s10">10. Reset, BOOT &amp; SWD</h2>
+<figure>
+<svg viewBox="0 0 900 310" role="img" aria-label="Reset boot SWD V1">
+  <text x="20" y="28" font-size="16" font-weight="600">One button guarantees recovery; SWD is always free</text>
+  <rect x="340" y="60" width="200" height="200" rx="8" class="bx-mcu"/>
+  <text x="440" y="90" text-anchor="middle" font-weight="600" class="t-mcu">U101</text>
+  <text x="352" y="128" font-size="12">60 BOOT0</text>
+  <text x="352" y="168" font-size="12">28 BOOT1</text>
+  <text x="352" y="208" font-size="12">7 NRST</text>
+  <text x="528" y="128" font-size="12" text-anchor="end">46 PA13 SWDIO</text>
+  <text x="528" y="168" font-size="12" text-anchor="end">49 PA14 SWCLK</text>
+  <path d="M340 124 H240" class="w"/>
+  <path d="M240 124 V100 H200" class="w"/><rect x="150" y="90" width="50" height="20" rx="3" fill="none" stroke="var(--ink)"/><text x="175" y="105" text-anchor="middle" font-size="10">SW101</text>
+  <path d="M150 100 H110" class="w-pwr"/><text x="104" y="104" text-anchor="end" font-size="12" class="t-pwr">+3V3</text>
+  <path d="M240 124 V140" class="w"/><rect x="232" y="140" width="16" height="30" fill="none" stroke="var(--ink)"/><text x="256" y="160" font-size="11">R101 10k</text>
+  <path d="M240 170 V184" class="w-gnd"/><text x="240" y="198" text-anchor="middle" font-size="11">GND</text>
+  <path d="M340 164 H300 V200" class="w"/><rect x="292" y="200" width="16" height="28" fill="none" stroke="var(--ink)"/><text x="286" y="218" font-size="11" text-anchor="end">R102 10k</text>
+  <path d="M300 228 V240" class="w-gnd"/><text x="300" y="254" text-anchor="middle" font-size="11">GND</text>
+  <path d="M340 204 H320 V270" class="w"/>
+  <line x1="306" y1="262" x2="334" y2="262" stroke="var(--ink)" stroke-width="2"/><line x1="306" y1="270" x2="334" y2="270" stroke="var(--ink)" stroke-width="2"/>
+  <text x="320" y="296" text-anchor="middle" font-size="11">C111 100 nF → GND</text>
+  <rect x="680" y="80" width="190" height="170" rx="8" class="bx"/>
+  <text x="775" y="104" text-anchor="middle" font-weight="600" font-size="14">J702 SWD header</text>
+  <text x="700" y="132" font-size="12">1  +3V3 (reference)</text>
+  <text x="700" y="156" font-size="12">2  SWDIO ← PA13</text>
+  <text x="700" y="180" font-size="12">3  SWCLK ← PA14</text>
+  <text x="700" y="204" font-size="12">4  NRST</text>
+  <text x="700" y="228" font-size="12">5  GND</text>
+  <path d="M540 124 H640 V152 H680" class="w-sig"/><path d="M540 164 H620 V176 H680" class="w-sig"/>
+  <path d="M320 270 V284 H660 V200 H680" class="w dash"/>
+</svg>
+</figure>
+<table>
+<tr><th>Part</th><th>Connection</th><th>Why</th></tr>
+<tr><td>R101 10 kΩ</td><td>BOOT0 (pin 60) → GND</td><td>Normal boot from flash (Betaflight)</td></tr>
+<tr><td>SW101 BOOT button</td><td>BOOT0 → +3V3</td><td>Hold while plugging in USB → ROM bootloader in USB DFU mode. It can't be erased, so a bad flash can never brick the board</td></tr>
+<tr><td>R102 10 kΩ</td><td>PB2/BOOT1 (pin 28) → GND</td><td>BOOT1 must be 0 for the bootloader. Never float it</td></tr>
+<tr><td>C111 100 nF</td><td>NRST (pin 7) → GND</td><td>Filters noise. The internal ~40 kΩ pull-up means no external resistor. Don't use ≥ 1 µF</td></tr>
+<tr><td>J702</td><td>+3V3, SWDIO, SWCLK, NRST, GND</td><td>ST-Link programming and live debugging. With the LEDs moved to PB5/PB6, SWD works at any time</td></tr>
+</table>
+
+<!-- =========================== 11 =========================== -->
+<h2 id="s11">11. USB-C &amp; ESD (J701, U701)</h2>
+<figure>
+<svg viewBox="0 0 900 320" role="img" aria-label="USB-C circuit V1">
+  <text x="20" y="28" font-size="16" font-weight="600">D+ and D− pass the ESD chip right at the connector</text>
+  <rect x="20" y="60" width="200" height="230" rx="8" class="bx"/>
+  <text x="120" y="84" text-anchor="middle" font-weight="600">J701 USB-C</text>
+  <text x="34" y="112" font-size="12" class="t-pwr">VBUS A4 A9 B4 B9</text>
+  <text x="34" y="142" font-size="12" class="t-sig">D+ A6 + B6 (joined)</text>
+  <text x="34" y="172" font-size="12" class="t-sig">D− A7 + B7 (joined)</text>
+  <text x="34" y="202" font-size="12">CC1 A5</text>
+  <text x="34" y="232" font-size="12">CC2 B5</text>
+  <text x="34" y="262" font-size="12">GND A1 A12 B1 B12 + shell</text>
+  <rect x="340" y="110" width="160" height="110" rx="8" class="bx"/>
+  <text x="420" y="132" text-anchor="middle" font-weight="600" font-size="14">U701 USBLC6-2SC6</text>
+  <text x="352" y="156" font-size="11">3 I/O2 ↔ 4 I/O2 (D+)</text>
+  <text x="352" y="176" font-size="11">1 I/O1 ↔ 6 I/O1 (D−)</text>
+  <text x="352" y="196" font-size="11">5 VBUS · 2 GND</text>
+  <path d="M220 138 H340" class="w-sig"/><path d="M220 168 H340" class="w-sig"/>
+  <path d="M220 108 H300 V196 H340" class="w-pwr"/>
+  <rect x="640" y="100" width="230" height="110" rx="8" class="bx-mcu"/>
+  <text x="755" y="124" text-anchor="middle" font-weight="600" class="t-mcu">U101</text>
+  <text x="656" y="152" font-size="12">PA12 (pin 45) OTG_FS_DP</text>
+  <text x="656" y="182" font-size="12">PA11 (pin 44) OTG_FS_DM</text>
+  <path d="M500 148 H640" class="w-sig"/><path d="M500 178 H640" class="w-sig"/>
+  <text x="570" y="142" text-anchor="middle" font-size="11" class="t-sig">USB_DP</text>
+  <text x="570" y="196" text-anchor="middle" font-size="11" class="t-sig">USB_DM</text>
+  <path d="M300 108 V70 H640" class="w-pwr"/>
+  <text x="645" y="74" font-size="12" class="t-pwr">VBUS → D203 → VSYS</text>
+  <path d="M220 198 H260 V230" class="w"/><rect x="252" y="230" width="16" height="28" fill="none" stroke="var(--ink)"/>
+  <path d="M220 228 H300 V230" class="w"/><rect x="292" y="230" width="16" height="28" fill="none" stroke="var(--ink)"/>
+  <path d="M260 258 V280 H300 V258" class="w-gnd"/><text x="280" y="296" text-anchor="middle" font-size="11">GND</text>
+  <text x="316" y="250" font-size="11">R701 / R702 5.1 kΩ</text>
+</svg>
+</figure>
+<ul>
+<li><b>CC1/CC2:</b> each needs its <b>own</b> 5.1 kΩ to GND (R701, R702). Without them, a USB-C charger or C-to-C cable gives 0 V.</li>
+<li><b>U701</b> sits right at the connector. Cable ESD is the most common way FC USB ports die.</li>
+<li><b>No series resistors</b> on D+/D− (the F405's USB transceiver is on the chip), and <b>no VBUS sensing</b>: PA9 is UART1 TX.</li>
+<li><b>Routing:</b> D+/D− as a close pair, short (&lt; 25 mm), over unbroken bottom-layer GND (section 19).</li>
+</ul>
+
+<!-- =========================== 12 =========================== -->
+<h2 id="s12">12. IMU ICM-42688-P (U301)</h2>
+<p>A 6-axis IMU (3-axis gyro + 3-axis accelerometer) in a 2.5 × 3 mm, 14-pin LGA with a 24 MHz SPI interface. This is the most important part for flight quality.</p>
+<div class="grid2">
+<figure>
+<svg viewBox="0 0 440 440" role="img" aria-label="ICM-42688-P V1 connections">
+  <text x="10" y="22" font-size="14" font-weight="600">Every pin is tied: none float</text>
+  <rect x="130" y="50" width="180" height="300" rx="8" class="bx-sens"/>
+  <text x="220" y="76" text-anchor="middle" font-weight="600" class="t-sens">U301</text>
+  <text x="220" y="94" text-anchor="middle" font-size="11" class="t-muted">logical view, not footprint</text>
+  <g font-size="12">
+  <text x="140" y="124">1 AP_SDO</text><path d="M130 120 H40" class="w-sens"/><text x="44" y="116" font-size="11" class="t-sens">→ PB4 MISO</text>
+  <text x="140" y="154">2 RESV</text><path d="M130 150 H96" class="w-gnd"/><text x="92" y="154" text-anchor="end" font-size="11">GND</text>
+  <text x="140" y="184">3 RESV</text><path d="M130 180 H96" class="w-gnd"/><text x="92" y="184" text-anchor="end" font-size="11">GND</text>
+  <text x="140" y="214">4 INT1</text><path d="M130 210 H40" class="w-sens"/><text x="44" y="206" font-size="11" class="t-sens">→ PC15, TP301</text>
+  <text x="140" y="244">5 VDDIO</text><path d="M130 240 H40" class="w-pwr"/><text x="44" y="236" font-size="11" class="t-pwr">+3V3_SENS</text>
+  <text x="140" y="274">6 GND</text><path d="M130 270 H96" class="w-gnd"/><text x="92" y="274" text-anchor="end" font-size="11">GND</text>
+  <text x="140" y="304">7 RESV</text><path d="M130 300 H96" class="w-gnd"/><text x="92" y="304" text-anchor="end" font-size="11">GND</text>
+  <text x="300" y="124" text-anchor="end">8 VDD</text><path d="M310 120 H420" class="w-pwr"/><text x="318" y="116" font-size="11" class="t-pwr">+3V3_SENS</text>
+  <text x="300" y="154" text-anchor="end">9 INT2/FSYNC</text><path d="M310 150 H350" class="w-gnd"/><text x="354" y="154" font-size="11">GND</text>
+  <text x="300" y="184" text-anchor="end">10 RESV</text><path d="M310 180 H350" class="w-gnd"/><text x="354" y="184" font-size="11">GND</text>
+  <text x="300" y="214" text-anchor="end">11 RESV</text><path d="M310 210 H350" class="w-gnd"/><text x="354" y="214" font-size="11">GND</text>
+  <text x="300" y="244" text-anchor="end">12 AP_CS</text><path d="M310 240 H420" class="w-sens"/><text x="318" y="236" font-size="11" class="t-sens">← PC14, R301</text>
+  <text x="300" y="274" text-anchor="end">13 AP_SCLK</text><path d="M310 270 H420" class="w-sens"/><text x="318" y="266" font-size="11" class="t-sens">← PA5 SCK</text>
+  <text x="300" y="304" text-anchor="end">14 AP_SDI</text><path d="M310 300 H420" class="w-sens"/><text x="318" y="296" font-size="11" class="t-sens">← PA7 MOSI</text>
+  </g>
+  <text x="220" y="380" text-anchor="middle" font-size="12" class="t-muted">VDD: C301 100 nF + C302 2.2 µF · VDDIO: C303 10 nF</text>
+  <text x="220" y="400" text-anchor="middle" font-size="12" class="t-muted">R301 10 kΩ CS → +3V3_SENS</text>
+</svg>
+</figure>
+<div>
+<h4>Pin table (verified: TDK DS-000347, Table 10)</h4>
+<table class="pinmap">
+<tr><th>Pin</th><th>Name</th><th>Connect</th></tr>
+<tr><td>1</td><td>AP_SDO</td><td>SPI1_MISO → PB4</td></tr>
+<tr><td>2, 3</td><td>RESV</td><td>GND (NC also allowed)</td></tr>
+<tr><td>4</td><td>INT1</td><td>IMU_INT → PC15, TP301</td></tr>
+<tr><td>5</td><td>VDDIO</td><td>+3V3_SENS, C303 10 nF</td></tr>
+<tr><td>6</td><td>GND</td><td>GND</td></tr>
+<tr><td>7</td><td>RESV</td><td><b>GND (required)</b></td></tr>
+<tr><td>8</td><td>VDD</td><td>+3V3_SENS, C301 100 nF + C302 2.2 µF</td></tr>
+<tr><td>9</td><td>INT2/FSYNC/CLKIN</td><td>GND (FSYNC unused)</td></tr>
+<tr><td>10, 11</td><td>RESV</td><td>GND (NC also allowed)</td></tr>
+<tr><td>12</td><td>AP_CS</td><td>IMU_CS → PC14, R301 10 kΩ pull-up</td></tr>
+<tr><td>13</td><td>AP_SCLK</td><td>SPI1_SCK → PA5</td></tr>
+<tr><td>14</td><td>AP_SDI</td><td>SPI1_MOSI → PA7</td></tr>
+</table>
+</div>
+</div>
+<h3>Why each connection</h3>
+<ul>
+<li><b>Dedicated SPI1:</b> nothing else on the bus can delay a gyro read.</li>
+<li><b>INT1 → PC15:</b> the gyro says "sample ready" and Betaflight reads it at once. That keeps the timing steady, which keeps the filtering accurate.</li>
+<li><b>R301 CS pull-up:</b> keeps the gyro deselected while the MCU boots.</li>
+<li><b>Decoupling values</b> exactly as TDK's reference BOM: C1 0.1 µF and C2 2.2 µF on VDD, C3 10 nF on VDDIO. Place each within about 1 mm of its pin, with its own GND via.</li>
+<li><b>Footprint:</b> KiCad <code>Bosch_LGA-14_3x2.5mm_P0.5mm</code> (same 2.5 × 3 mm, 0.5 mm-pitch geometry). Compare pin 1 and the numbering with TDK's package drawing before releasing the PCB (section 23).</li>
+</ul>
+<h3>Placement for stable flight</h3>
+<ul>
+<li>At the board's <b>mechanical centre</b>, so the carrier's centre sits over it (section 19).</li>
+<li><b>Away from</b> U201, J201 and the 5 V input, the motor headers and their traces, and the USB connector.</li>
+<li>No traces or vias under the package on the top layer; solid GND under it on the bottom layer.</li>
+<li>A clear silkscreen arrow (FRONT) and pin-1 mark, because Betaflight's alignment setting depends on how U301 is rotated.</li>
+</ul>
+
+<!-- =========================== 13 =========================== -->
+<h2 id="s13">13. Barometer DPS310 (U401)</h2>
+<div class="grid2">
+<figure>
+<svg viewBox="0 0 440 320" role="img" aria-label="DPS310 V1">
+  <text x="10" y="22" font-size="14" font-weight="600">I2C mode, address 0x76</text>
+  <rect x="140" y="50" width="160" height="220" rx="8" class="bx-sens"/>
+  <text x="220" y="76" text-anchor="middle" font-weight="600" class="t-sens">U401</text>
+  <g font-size="12">
+  <text x="150" y="110">1 GND</text><path d="M140 106 H100" class="w-gnd"/><text x="96" y="110" text-anchor="end" font-size="11">GND</text>
+  <text x="150" y="150">2 CSB</text><path d="M140 146 H40" class="w-pwr"/><text x="44" y="140" font-size="11" class="t-pwr">+3V3_SENS</text>
+  <text x="150" y="190">3 SDI</text><path d="M140 186 H40" class="w-sens"/><text x="44" y="180" font-size="11" class="t-sens">↔ PB7 SDA</text>
+  <text x="150" y="230">4 SCK</text><path d="M140 226 H40" class="w-sens"/><text x="44" y="220" font-size="11" class="t-sens">← PB8 SCL</text>
+  <text x="290" y="110" text-anchor="end">5 SDO</text><path d="M300 106 H340" class="w-gnd"/><text x="344" y="110" font-size="11">GND = 0x76</text>
+  <text x="290" y="150" text-anchor="end">6 VDDIO</text><path d="M300 146 H420" class="w-pwr"/><text x="306" y="140" font-size="11" class="t-pwr">+3V3_SENS</text>
+  <text x="290" y="190" text-anchor="end">7 GND</text><path d="M300 186 H340" class="w-gnd"/><text x="344" y="190" font-size="11">GND</text>
+  <text x="290" y="230" text-anchor="end">8 VDD</text><path d="M300 226 H420" class="w-pwr"/><text x="306" y="220" font-size="11" class="t-pwr">+3V3_SENS</text>
+  </g>
+  <text x="220" y="296" text-anchor="middle" font-size="11" class="t-muted">C401 100 nF (VDD) · C402 100 nF (VDDIO) · R401/R402 2.2 kΩ to +3V3</text>
+</svg>
+</figure>
+<div>
+<table class="pinmap">
+<tr><th>Pin</th><th>Name</th><th>Connect</th></tr>
+<tr><td>1, 7</td><td>GND</td><td>GND</td></tr>
+<tr><td>2</td><td>CSB</td><td>+3V3_SENS (high = I2C mode)</td></tr>
+<tr><td>3</td><td>SDI</td><td>I2C1_SDA → PB7</td></tr>
+<tr><td>4</td><td>SCK</td><td>I2C1_SCL → PB8</td></tr>
+<tr><td>5</td><td>SDO</td><td>GND → address 0x76</td></tr>
+<tr><td>6</td><td>VDDIO</td><td>+3V3_SENS, C402</td></tr>
+<tr><td>8</td><td>VDD</td><td>+3V3_SENS, C401</td></tr>
+</table>
+<p class="small">Verified against Infineon's pin configuration (top view, numbered clockwise).</p>
+</div>
+</div>
+<ul>
+<li><b>0x76</b> is the address Betaflight's DPS310 driver looks for by default, so no CLI change is needed.</li>
+<li><b>Pull-ups R401/R402 (2.2 kΩ to +3V3):</b> I2C lines are open-drain. One pair serves the whole bus; with no external compass, the bus stays on the board.</li>
+<li><b>Placement:</b> away from U201 and the MCU (heat shifts pressure readings). In the aircraft, cover it with a small piece of <b>open-cell foam</b>: prop wash and light on the sensor cause altitude jumps.</li>
+<li>The barometer isn't needed for acro/angle stability. It gives altitude data and, later, altitude-assisted modes.</li>
+</ul>
+
+<!-- =========================== 14 =========================== -->
+<h2 id="s14">14. UARTs &amp; ELRS receiver (J501–J505)</h2>
+<p>Every UART header uses the same pin order: <b>1 = 5 V, 2 = GND, 3 = FC TX, 4 = FC RX</b>.</p>
+<table>
+<tr><th>Header</th><th>UART</th><th>FC TX (pin 3)</th><th>FC RX (pin 4)</th><th>Use</th></tr>
+<tr><td><b>J501</b></td><td><b>UART2</b></td><td>PA2</td><td>PA3</td><td><b>ELRS receiver (CRSF)</b></td></tr>
+<tr><td>J502</td><td>UART1</td><td>PA9</td><td>PA10</td><td>Expansion</td></tr>
+<tr><td>J503</td><td>UART3</td><td>PC10</td><td>PC11</td><td>Expansion</td></tr>
+<tr><td>J504</td><td>UART4</td><td>PA0</td><td>PA1</td><td>Expansion (e.g. VTX control)</td></tr>
+<tr><td>J505</td><td>UART5</td><td>PC12</td><td>PD2</td><td>Expansion</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 900 200" role="img" aria-label="ELRS wiring">
+  <text x="20" y="28" font-size="16" font-weight="600">Data lines cross: receiver TX goes to FC RX</text>
+  <rect x="40" y="50" width="220" height="130" rx="8" class="bx"/>
+  <text x="150" y="74" text-anchor="middle" font-weight="600">ELRS receiver</text>
+  <text x="60" y="102" font-size="13">5V</text><text x="60" y="124" font-size="13">GND</text><text x="60" y="146" font-size="13">TX</text><text x="60" y="168" font-size="13">RX</text>
+  <rect x="620" y="50" width="240" height="130" rx="8" class="bx-mcu"/>
+  <text x="740" y="74" text-anchor="middle" font-weight="600" class="t-mcu">J501</text>
+  <text x="640" y="102" font-size="13">1 5V (VIN_5V)</text><text x="640" y="124" font-size="13">2 GND</text><text x="640" y="146" font-size="13">3 FC TX (PA2)</text><text x="640" y="168" font-size="13">4 FC RX (PA3)</text>
+  <path d="M260 98 H620" class="w-pwr"/><path d="M260 120 H620" class="w-gnd"/>
+  <path d="M260 142 H400 L480 164 H620" class="w-sig"/><path d="M260 164 H400 L480 142 H620" class="w-sig"/>
+  <text x="440" y="190" text-anchor="middle" font-size="12" class="t-sig">receiver TX → pin 4 (FC RX) · receiver RX → pin 3 (FC TX)</text>
+</svg>
+</figure>
+<ul>
+<li><b>Why CRSF needs no inverter:</b> F4 UARTs can't invert signals. SBUS is inverted; CRSF isn't, so it connects directly and also carries telemetry back to your radio.</li>
+<li><b>Levels:</b> 3.3 V logic. ELRS receivers already use 3.3 V logic.</li>
+<li><b>5 V on the headers comes from VIN_5V</b>, so it's off on USB only. Bind the receiver with the battery connected and the props off.</li>
+</ul>
+
+<!-- =========================== 15 =========================== -->
+<h2 id="s15">15. Motor outputs &amp; ESCs (J601–J604)</h2>
+<table>
+<tr><th>Motor</th><th>MCU pin</th><th>Timer (Betaflight option)</th><th>Series R</th><th>Header</th><th>Quad-X position</th></tr>
+<tr><td>M1</td><td>PC9 (40)</td><td>TIM8_CH4 (opt 2)</td><td>R601 47 Ω</td><td>J601</td><td>rear-right</td></tr>
+<tr><td>M2</td><td>PC8 (39)</td><td>TIM8_CH3 (opt 2)</td><td>R602 47 Ω</td><td>J602</td><td>front-right</td></tr>
+<tr><td>M3</td><td>PB15 (36)</td><td>TIM1_CH3N (opt 1)</td><td>R603 47 Ω</td><td>J603</td><td>rear-left</td></tr>
+<tr><td>M4</td><td>PA8 (41)</td><td>TIM1_CH1 (opt 1)</td><td>R604 47 Ω</td><td>J604</td><td>front-left</td></tr>
+</table>
+<p>Each header carries <b>pin 1 signal, pin 2 GND</b>. Connect each Bullet ESC's signal wire <i>and</i> its signal-ground wire, because the signal needs a return path. ESC power leads go only to the PDB.</p>
+<ul>
+<li><b>Why these pins:</b> each motor needs a hardware timer channel. These are the same timer options as Betaflight's proven MATEKF405TE target. Confirm on your board with CLI <code>timer show</code> and <code>dma show</code>.</li>
+<li><b>47 Ω resistors</b> damp ringing on the ESC wire and limit current if a pin is shorted.</li>
+<li><b>EMAX Bullet 35A (v1):</b> no DShot, so Betaflight uses <b>MULTISHOT</b> (or Oneshot125), and the ESCs need throttle calibration (section 22). Without DShot there's no RPM filter. Betaflight's dynamic notch filter does the noise work, which is enough for stable flight with a clean gyro. A "Bullet Pro" supports DShot.</li>
+</ul>
+
+<!-- =========================== 16 =========================== -->
+<h2 id="s16">16. Battery voltage sensing (J801, R801, R802)</h2>
+<div class="grid2">
+<figure>
+<svg viewBox="0 0 420 300" role="img" aria-label="VBAT divider V1">
+  <text x="10" y="22" font-size="14" font-weight="600">Divide by 21: 25.2 V becomes 1.2 V</text>
+  <text x="44" y="56" font-size="13" class="t-pwr">J801 pin 1 VBAT_IN</text>
+  <path d="M100 64 V90" class="w-pwr"/>
+  <rect x="90" y="90" width="20" height="50" fill="none" stroke="var(--ink)"/><text x="120" y="120" font-size="12">R801 20 kΩ 1%</text>
+  <path d="M100 140 V170" class="w"/><circle cx="100" cy="170" r="3" class="dot"/>
+  <path d="M100 170 H300" class="w-sig"/><text x="306" y="174" font-size="12" class="t-sig">PC4 (pin 24)</text>
+  <text x="180" y="164" font-size="11" class="t-muted">VBAT_ADC (TP802)</text>
+  <path d="M100 170 V196" class="w"/>
+  <rect x="90" y="196" width="20" height="50" fill="none" stroke="var(--ink)"/><text x="120" y="226" font-size="12">R802 1 kΩ 1%</text>
+  <path d="M100 246 V270" class="w-gnd"/><text x="100" y="286" text-anchor="middle" font-size="11">GND</text>
+  <path d="M240 170 V200" class="w"/>
+  <line x1="226" y1="200" x2="254" y2="200" stroke="var(--ink)" stroke-width="2"/><line x1="226" y1="208" x2="254" y2="208" stroke="var(--ink)" stroke-width="2"/>
+  <path d="M240 208 V230" class="w-gnd"/><text x="264" y="208" font-size="12">C801 100 nF</text>
+</svg>
+</figure>
+<div>
+<table>
+<tr><th>Quantity</th><th>Value</th></tr>
+<tr><td>Ratio (R801 + R802) / R802</td><td>21 → Betaflight scale 210</td></tr>
+<tr><td>At 25.2 V (6S full)</td><td>1.20 V at PC4 (limit 3.3 V)</td></tr>
+<tr><td>At 11.1 V (3S nominal)</td><td>0.53 V</td></tr>
+<tr><td>Resolution</td><td>≈ 17 mV per ADC step at the battery</td></tr>
+<tr><td>Divider current</td><td>≈ 1.2 mA</td></tr>
+<tr><td>R801 dissipation</td><td>≈ 30 mW (0603 rating 100 mW)</td></tr>
+<tr><td>Filter corner</td><td>≈ 1.7 kHz (removes ESC switching noise)</td></tr>
+<tr><td>If R802 fails open</td><td>R801 limits pin current to &lt; 1.3 mA: safe</td></tr>
+</table>
+</div>
+</div>
+<p><b>1% resistors</b> keep the reading within about ±2%. With 5% parts, the low-battery warning could trigger at the wrong time. <b>Current sensing:</b> none in V1. PC5 goes to test pad TP801 so V2 can add a sensor.</p>
+
+<!-- =========================== 17 =========================== -->
+<h2 id="s17">17. Beeper, status LEDs, LED strip</h2>
+<figure>
+<svg viewBox="0 0 900 300" role="img" aria-label="Beeper and LEDs V1">
+  <text x="20" y="28" font-size="16" font-weight="600">The MCU switches a MOSFET; the buzzer runs from 5 V</text>
+  <text x="40" y="62" font-size="13" class="t-pwr">VIN_5V</text>
+  <path d="M60 70 H150" class="w-pwr"/><path d="M60 70 V96" class="w-pwr"/>
+  <rect x="30" y="96" width="60" height="40" rx="4" fill="none" stroke="var(--ink)"/><text x="60" y="114" text-anchor="middle" font-size="11">J802</text><text x="60" y="128" text-anchor="middle" font-size="10">buzzer</text>
+  <path d="M60 136 V166" class="w"/><path d="M60 156 H150" class="w"/>
+  <path d="M150 70 V100" class="w"/><path d="M150 124 V156" class="w"/>
+  <polygon points="140,124 160,124 150,108" fill="none" stroke="var(--ink)" stroke-width="1.4"/><line x1="140" y1="104" x2="160" y2="104" stroke="var(--ink)" stroke-width="1.8"/>
+  <line x1="150" y1="100" x2="150" y2="104" class="w"/>
+  <text x="168" y="112" font-size="11">D801 1N4148W</text>
+  <text x="168" y="127" font-size="10" class="t-muted">cathode to 5 V</text>
+  <rect x="44" y="166" width="34" height="44" rx="3" fill="none" stroke="var(--ink)"/><text x="61" y="192" text-anchor="middle" font-size="10">Q801</text>
+  <text x="84" y="184" font-size="11">AO3400A</text><text x="84" y="198" font-size="10" class="t-muted">drain top, source bottom</text>
+  <path d="M61 210 V236" class="w-gnd"/><text x="61" y="250" text-anchor="middle" font-size="11">GND</text>
+  <path d="M44 188 H20 V262" class="w-sig"/>
+  <text x="20" y="278" font-size="12" class="t-sig">PB9 → R803 47 Ω → gate · R804 10 kΩ gate → GND</text>
+  <text x="520" y="62" font-size="13" class="t-pwr">+3V3</text>
+  <path d="M540 70 V96 M640 70 V96 M540 70 H640" class="w-pwr"/>
+  <rect x="532" y="96" width="16" height="30" fill="none" stroke="var(--ink)"/><text x="526" y="116" text-anchor="end" font-size="11">R805 1k</text>
+  <rect x="632" y="96" width="16" height="30" fill="none" stroke="var(--ink)"/><text x="656" y="116" font-size="11">R806 1k</text>
+  <g transform="translate(540,146)"><polygon points="-8,-8 8,-8 0,6" fill="none" stroke="var(--sig)" stroke-width="1.4"/><line x1="-8" y1="6" x2="8" y2="6" stroke="var(--sig)" stroke-width="1.5"/></g>
+  <g transform="translate(640,146)"><polygon points="-8,-8 8,-8 0,6" fill="none" stroke="var(--good)" stroke-width="1.4"/><line x1="-8" y1="6" x2="8" y2="6" stroke="var(--good)" stroke-width="1.5"/></g>
+  <path d="M540 126 V138 M640 126 V138 M540 152 V180 M640 152 V180" class="w"/>
+  <text x="540" y="198" text-anchor="middle" font-size="12" class="t-sig">D802 blue → PB5 (LED0)</text>
+  <text x="640" y="216" text-anchor="middle" font-size="12" class="t-sig">D803 green → PB6 (LED1)</text>
+  <text x="590" y="250" text-anchor="middle" font-size="11" class="t-muted">LED lights when the pin drives low</text>
+  <rect x="740" y="110" width="140" height="60" rx="6" class="bx"/>
+  <text x="810" y="134" text-anchor="middle" font-size="12">J803 LED strip</text>
+  <text x="810" y="152" text-anchor="middle" font-size="11" class="t-muted">5V · GND · DIN</text>
+  <text x="810" y="196" text-anchor="middle" font-size="12" class="t-sig">PB1 → R807 47 Ω → DIN</text>
+  <text x="810" y="214" text-anchor="middle" font-size="11" class="t-muted">optional</text>
+</svg>
+</figure>
+<ul>
+<li><b>Beeper (PB9):</b> Betaflight's <code>BEEPER_INVERTED</code> means pin high = sound, which suits this low-side MOSFET switch. The AO3400A turns fully on at 3.3 V gate drive. R804 keeps it off while the MCU boots. R803 limits the gate current spike. Use an <b>active</b> 5 V buzzer. D801 absorbs the turn-off spike of magnetic buzzers.</li>
+<li><b>Status LEDs (PB5, PB6):</b> wired +3V3 → 1 kΩ → LED → pin, about 1.3 mA each. Moving them off the SWD pins is the main circuit change in V1. If they turn out inverted, change one firmware define; nothing on the board changes.</li>
+<li><b>LED strip (PB1, optional):</b> WS2812 LEDs at 5 V expect about 3.5 V for a logic "1", and the MCU gives 3.3 V. That usually works but isn't guaranteed. Leave J803 unfitted unless you want lights.</li>
+</ul>
+
+<!-- =========================== 18 =========================== -->
+<h2 id="s18">18. Complete pin map</h2>
+<p>All 64 pins as they appear in the schematic: 47 connected, 17 unused (no-connect).</p>
+<table class="pinmap" id="pintable"></table>
+
+<!-- =========================== 19 =========================== -->
+<h2 id="s19">19. Two-layer PCB &amp; mounting</h2>
+<h3>Stack-up</h3>
+<figure>
+<svg viewBox="0 0 900 190" role="img" aria-label="2-layer stack-up">
+  <text x="20" y="28" font-size="16" font-weight="600">Two layers: route on top, keep the bottom a near-solid ground</text>
+  <rect x="60" y="56" width="680" height="14" fill="var(--pwr)" opacity="0.8"/>
+  <text x="750" y="68" font-size="12">Top copper, 1 oz</text>
+  <rect x="60" y="70" width="680" height="60" fill="var(--soft)" stroke="var(--line)"/>
+  <text x="400" y="106" text-anchor="middle" font-size="13">FR-4 core, 1.6 mm</text>
+  <rect x="60" y="130" width="680" height="14" fill="var(--gnd)" opacity="0.8"/>
+  <text x="750" y="142" font-size="12">Bottom GND, 1 oz</text>
+  <text x="60" y="170" font-size="12" class="t-muted">Top: all parts and nearly all signal traces, plus GND fill stitched down. Bottom: continuous GND pour; only short jumpers where unavoidable.</text>
+</svg>
+</figure>
+<p>A four-layer board has a ground plane 0.2 mm under every trace. On a 1.6 mm two-layer board the ground is 1.6 mm away, so return currents spread wider and the board picks up and radiates more noise. V1 works around this with layout discipline:</p>
+<ol>
+<li><b>Never cut the bottom GND pour</b> under SPI1, the crystal, USB D+/D− or the gyro. If a bottom jumper is unavoidable, keep it short and away from those areas.</li>
+<li><b>Stitch</b> top GND fill to the bottom pour with vias every 3–5 mm, especially around U301, Y101 and U101.</li>
+<li>Give every decoupling capacitor its <b>own GND via</b> right at its pad.</li>
+<li>Keep <b>motor traces and the LED-strip trace</b> on the far side of the board from SPI1 and the gyro.</li>
+<li>Route <b>+3V3_SENS</b> from U202 to U301 and U401 as a short, direct trace; place U202 next to the sensors.</li>
+</ol>
+
+<h3>Floorplan (70 × 40 mm)</h3>
+<figure>
+<svg viewBox="0 0 900 540" role="img" aria-label="70x40 floorplan">
+  <text x="20" y="28" font-size="16" font-weight="600">Gyro at the centre, power and connectors at the edges</text>
+  <rect x="100" y="60" width="700" height="400" rx="16" fill="var(--soft)" stroke="var(--muted)" stroke-width="1.5"/>
+  <text x="450" y="484" text-anchor="middle" font-size="12" class="t-muted">70 × 40 mm board, scale 10 px/mm. A starting placement, not a final layout.</text>
+  <line x1="450" y1="60" x2="450" y2="460" stroke="var(--line)" stroke-dasharray="3 4"/><line x1="100" y1="260" x2="800" y2="260" stroke="var(--line)" stroke-dasharray="3 4"/>
+  <!-- left edge: USB + power -->
+  <rect x="100" y="210" width="80" height="90" rx="4" class="bx"/><text x="140" y="250" text-anchor="middle" font-size="12">J701</text><text x="140" y="266" text-anchor="middle" font-size="11">USB-C</text>
+  <rect x="190" y="240" width="30" height="24" rx="3" class="bx"/><text x="205" y="236" text-anchor="middle" font-size="10">U701</text>
+  <rect x="110" y="80" width="60" height="30" rx="3" class="bx-pwr"/><text x="140" y="100" text-anchor="middle" font-size="11" class="t-pwr">J201 5V</text>
+  <rect x="110" y="120" width="60" height="30" rx="3" class="bx-pwr"/><text x="140" y="140" text-anchor="middle" font-size="11" class="t-pwr">J801 VBAT</text>
+  <rect x="190" y="80" width="70" height="50" rx="3" class="bx-pwr"/><text x="225" y="104" text-anchor="middle" font-size="11" class="t-pwr">U201 LDO</text><text x="225" y="119" text-anchor="middle" font-size="10" class="t-muted">D201-203</text>
+  <rect x="110" y="330" width="60" height="30" rx="3" class="bx"/><text x="140" y="350" text-anchor="middle" font-size="11">SW101</text>
+  <rect x="110" y="380" width="120" height="30" rx="3" class="bx"/><text x="170" y="400" text-anchor="middle" font-size="11">J702 SWD</text>
+  <!-- MCU -->
+  <rect x="270" y="170" width="140" height="140" rx="4" class="bx-mcu"/><text x="340" y="236" text-anchor="middle" font-weight="600" class="t-mcu">U101</text><text x="340" y="254" text-anchor="middle" font-size="11" class="t-muted">10 × 10 mm</text>
+  <rect x="236" y="180" width="28" height="22" rx="3" class="bx"/><text x="250" y="174" text-anchor="middle" font-size="10">Y101</text>
+  <!-- sensors centre -->
+  <rect x="436" y="246" width="30" height="25" rx="3" class="bx-sens"/><text x="451" y="290" text-anchor="middle" font-size="11" class="t-sens">U301 IMU</text>
+  <rect x="490" y="200" width="24" height="20" rx="3" class="bx-sens"/><text x="520" y="196" text-anchor="start" font-size="10" class="t-sens">U202</text>
+  <rect x="520" y="300" width="22" height="25" rx="3" class="bx-sens"/><text x="531" y="342" text-anchor="middle" font-size="10" class="t-sens">U401 baro</text>
+  <!-- UART headers top edge -->
+  <rect x="300" y="66" width="440" height="34" rx="3" class="bx-sig"/><text x="520" y="88" text-anchor="middle" font-size="11" class="t-sig">J501 RX · J502 · J503 · J504 · J505 (UART headers, top edge)</text>
+  <!-- motor headers right edge corners -->
+  <rect x="760" y="110" width="34" height="56" rx="3" class="bx-sig"/><text x="752" y="142" text-anchor="end" font-size="11" class="t-sig">J602 M2</text>
+  <rect x="760" y="360" width="34" height="56" rx="3" class="bx-sig"/><text x="752" y="392" text-anchor="end" font-size="11" class="t-sig">J601 M1</text>
+  <rect x="610" y="410" width="56" height="34" rx="3" class="bx-sig"/><text x="638" y="404" text-anchor="middle" font-size="11" class="t-sig">J603 M3</text>
+  <rect x="610" y="120" width="56" height="34" rx="3" class="bx-sig"/><text x="638" y="170" text-anchor="middle" font-size="11" class="t-sig">J604 M4</text>
+  <!-- aux bottom -->
+  <rect x="300" y="420" width="260" height="30" rx="3" class="bx"/><text x="430" y="440" text-anchor="middle" font-size="11">J802 buzzer · J803 LED strip · LEDs</text>
+  <!-- front arrow -->
+  <path d="M451 236 V200" stroke="var(--accent)" stroke-width="2"/><polygon points="443,204 451,192 459,204" fill="var(--accent)"/>
+  <text x="462" y="216" font-size="12" style="fill:var(--accent)">FRONT</text>
+</svg>
+<figcaption>Power and USB stay on the left edge, the sensors sit at the centre and the motor headers on the right half, so noisy currents never cross the gyro area. Mark the FRONT arrow on the silkscreen. The motor-header positions are suggestions; match them to where the ESC wires come from on your frame.</figcaption>
+</figure>
+
+<h3>Mounting without holes</h3>
+<figure>
+<svg viewBox="0 0 900 220" role="img" aria-label="Carrier mounting">
+  <text x="20" y="28" font-size="16" font-weight="600">Side view: the PCB rides on foam inside a carrier, never hard-screwed to the frame</text>
+  <rect x="150" y="160" width="600" height="20" fill="var(--gnd)" opacity="0.5"/><text x="760" y="175" font-size="12">Frame plate</text>
+  <rect x="170" y="140" width="40" height="20" fill="var(--soft)" stroke="var(--muted)"/><rect x="690" y="140" width="40" height="20" fill="var(--soft)" stroke="var(--muted)"/>
+  <text x="190" y="135" text-anchor="middle" font-size="11">grommet</text><text x="710" y="135" text-anchor="middle" font-size="11">grommet</text>
+  <rect x="160" y="110" width="580" height="30" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  <text x="450" y="130" text-anchor="middle" font-size="12" style="fill:var(--accent)">3D-printed TPU / plastic carrier with screw holes</text>
+  <rect x="240" y="96" width="420" height="14" fill="#d9c56c" opacity="0.7"/><text x="450" y="107" text-anchor="middle" font-size="11">double-sided foam tape / gel pad</text>
+  <rect x="230" y="80" width="440" height="16" fill="var(--good)" opacity="0.6"/><text x="450" y="92" text-anchor="middle" font-size="11">DWIJ-F405 PCB (70 × 40)</text>
+  <text x="450" y="60" text-anchor="middle" font-size="12" class="t-muted">Optional: a light strap or clips in the carrier walls hold the PCB down without clamping it hard.</text>
+</svg>
+</figure>
+<p>Vibration from the motors reaching the gyro is the biggest enemy of stable flight. A soft mount filters it mechanically before any firmware filter has to. Keep the PCB from touching the frame directly, and route wires with a little slack so they don't transmit vibration.</p>
+
+<!-- =========================== 20 =========================== -->
+<h2 id="s20">20. Assembly (hybrid)</h2>
+<table>
+<tr><th>Who</th><th>Parts</th><th>Why</th></tr>
+<tr><td><b>Factory</b> (JLCPCB PCBA, top side)</td><td>U101 STM32F405, U301 IMU, U401 baro, J701 USB-C, Y101, U201, U202, U701, diodes, Q801, all 0603/0805 R/C, FB101</td><td>LGA parts have pads under the body and need reflow. A 0.5 mm-pitch LQFP-64 without flux, magnification and practice usually ends with a hidden bridge, and a board that won't start.</td></tr>
+<tr><td><b>You</b></td><td>All 2.54 mm headers, SW101, LEDs D204/D802/D803</td><td>Large pads, easy with a basic iron</td></tr>
+</table>
+<ol>
+<li>Order 5 bare PCBs and have <b>2 assembled</b>, so you keep spares.</li>
+<li>In the assembly preview, check the rotation of U301, U401, U101, D201–D204 and Q801. Pin-1 rotation is the most common assembly error.</li>
+<li>When the boards arrive, inspect under a magnifier before soldering anything.</li>
+<li>Solder the headers last. Use flux, and don't hold the iron near U301/U401 for long.</li>
+</ol>
+<div class="box warn"><b>Budget</b>A rough estimate for 2 assembled boards, including shipping and import duty, is ₹7,000–11,000. That's near the top of your range. Get a real JLCPCB quote from the BOM and placement files before committing. Savings: assemble 2 not 5, and accept JLC "basic" passives.</div>
+
+<!-- =========================== 21 =========================== -->
+<h2 id="s21">21. Betaflight firmware</h2>
+<p>The board uses a custom Betaflight config, <code>DWIJF405</code>, derived from MATEKF405TE. The MCU pins are the same, except the LEDs move to PB5/PB6, and the OSD, flash, SD card, UART6, motors 5–8, servos and current sensor are removed. The draft is in <code>firmware/betaflight/DWIJF405/config.h</code>. It hasn't been compiled yet.</p>
+<table>
+<tr><th>Function</th><th>Define / setting</th></tr>
+<tr><td>MCU, clock</td><td><code>FC_TARGET_MCU STM32F405</code>, <code>SYSTEM_HSE_MHZ 8</code></td></tr>
+<tr><td>Gyro</td><td><code>USE_GYRO_SPI_ICM42688P</code>, <code>GYRO_1_SPI_INSTANCE SPI1</code>, CS PC14, EXTI PC15, <code>GYRO_1_ALIGN</code> set after PCB placement</td></tr>
+<tr><td>Barometer</td><td><code>USE_BARO_DPS310</code>, <code>BARO_I2C_INSTANCE I2CDEV_1</code></td></tr>
+<tr><td>Receiver</td><td><code>SERIALRX_UART SERIAL_PORT_USART2</code>, serial RX, provider CRSF</td></tr>
+<tr><td>Motors</td><td>PC9, PC8, PB15, PA8 + MATEKF405TE timer options; protocol MULTISHOT for Bullet 35A v1</td></tr>
+<tr><td>Battery</td><td><code>ADC_VBAT_PIN PC4</code>, <code>DEFAULT_VOLTAGE_METER_SCALE 210</code></td></tr>
+<tr><td>Beeper, LEDs, strip</td><td><code>BEEPER_PIN PB9</code> + <code>BEEPER_INVERTED</code>, <code>LED0_PIN PB5</code>, <code>LED1_PIN PB6</code>, <code>LED_STRIP_PIN PB1</code></td></tr>
+</table>
+<p><b>Building it:</b> clone the Betaflight source, put the folder <code>DWIJF405</code> under <code>src/config/configs/</code>, and run <code>make CONFIG=DWIJF405</code>. The Makefile downloads the ARM toolchain. Flash the resulting <code>.hex</code> with Betaflight Configurator's "Load firmware [Local]" while the board is in DFU mode.</p>
+<p class="small">Bench-only fallback, if you can't build yet: flash official MATEKF405TE, then remap with CLI <code>resource LED 1 B05</code>, <code>resource LED 2 B06</code>, and set <code>blackbox_device = NONE</code>. Don't fly on that fallback: the target expects hardware that isn't there.</p>
+
+<!-- =========================== 22 =========================== -->
+<h2 id="s22">22. Bring-up &amp; test plan</h2>
+<h3>Stage 1 — before any power</h3>
+<ul class="chk">
+<li>Inspect solder joints, especially U101's pins, plus the rotation of U301, U401, D201–D204 and Q801.</li>
+<li>Meter resistance from TP205 GND to TP201, TP202, TP203 and TP204: none should be near 0 Ω.</li>
+</ul>
+<h3>Stage 2 — first power (bench supply)</h3>
+<ul class="chk">
+<li>5.0 V into J201, <b>current limit 100 mA</b>.</li>
+<li>TP202 VSYS ≈ 4.6 V; TP203 +3V3 = 3.27–3.33 V; TP204 +3V3_SENS = 3.25–3.35 V; D204 on.</li>
+<li>Supply current about 30–80 mA. Much more means a short or a reversed part: switch off and inspect.</li>
+<li>USB alone (no bench supply): +3V3 present; TP201 VIN_5V ≈ 0 V.</li>
+</ul>
+<h3>Stage 3 — USB, DFU, firmware</h3>
+<ul class="chk">
+<li>Hold SW101, plug in USB: the PC shows "STM32 BOOTLOADER". On Windows, use Zadig/ImpulseRC Driver Fixer if needed.</li>
+<li>Flash DWIJF405; the board reconnects as a COM port.</li>
+<li>If USB never enumerates: check Y101 and C112/C113, D+/D− order, R701/R702, C107/C108. Connect an ST-Link to J702 to see whether the MCU runs.</li>
+</ul>
+<h3>Stage 4 — sensors and configuration</h3>
+<table>
+<tr><th>Check</th><th>Pass</th></tr>
+<tr><td>Setup tab</td><td>The 3D model moves the same way as the board (set alignment if it doesn't)</td></tr>
+<tr><td>Accelerometer calibration</td><td>Board level → Calibrate</td></tr>
+<tr><td>Sensors tab, board still</td><td>Gyro traces flat and small</td></tr>
+<tr><td>Barometer</td><td>DPS310 detected; altitude changes when you lift the board</td></tr>
+<tr><td>CLI <code>status</code>, <code>timer show</code>, <code>dma show</code></td><td>ICM42688P and DPS310 listed; motor timers as in section 15; no DMA clash</td></tr>
+<tr><td>Power &amp; Battery</td><td>Reading within ±0.1 V of a multimeter (adjust scale if needed)</td></tr>
+<tr><td>LEDs, beeper</td><td>Blink/beep as expected; flip inversion settings if reversed</td></tr>
+</table>
+<h3>Stage 5 — receiver and failsafe</h3>
+<ul class="chk">
+<li>Ports: UART2 Serial RX on. Receiver: Serial, CRSF. Bind with the battery connected and the props off.</li>
+<li>Receiver tab: each stick moves the right channel (adjust channel map if not).</li>
+<li>Set up arming on a switch. <b>Failsafe:</b> radio off → the drone must disarm or drop (Stage 2 failsafe = Drop for a first build).</li>
+</ul>
+<h3>Stage 6 — motors (PROPS OFF)</h3>
+<ul class="chk">
+<li>Motors tab, protocol MULTISHOT (Bullet 35A v1). <b>Calibrate ESC throttle</b>: test switch on, slider to max, connect battery, wait for the tones, slider to min, wait for the confirmation tones (follow your ESC manual).</li>
+<li>Spin each motor alone. Check that M1–M4 match Betaflight's quad-X picture and spin directions are correct (reverse in BLHeliSuite via passthrough).</li>
+</ul>
+<h3>Stage 7 — vibration and noise</h3>
+<ul class="chk">
+<li>Props off, all motors at ~30% in the Motors tab: watch the gyro in the Sensors tab. Small, fuzzy traces are fine; large spikes mean mounting or power problems.</li>
+<li>Check that the PCB is soft-mounted, nothing touches the frame, and the props are balanced.</li>
+</ul>
+<h3>Stage 8 — first flight</h3>
+<ul class="chk">
+<li>Open area, angle mode, low altitude, default Betaflight PIDs and filters.</li>
+<li>Hover 20–30 s, land, and touch the motors: warm is fine, hot means noise. Fix that before flying more.</li>
+<li>Then tune gently: one change at a time.</li>
+</ul>
+
+<!-- =========================== 23 =========================== -->
+<h2 id="s23">23. Open items before ordering</h2>
+<table>
+<tr><th>#</th><th>Item</th><th>Action</th></tr>
+<tr><td>1</td><td>KiCad's own ERC not yet run</td><td>Open <code>fc_v1.kicad_pro</code> in KiCad → Inspect → Electrical Rules Checker</td></tr>
+<tr><td>2</td><td>IMU footprint pin-1 and numbering</td><td>Compare with TDK DS-000347 package drawing / LCSC C1850418 footprint</td></tr>
+<tr><td>3</td><td>DPS310 land pattern</td><td>Compare with Infineon's recommended footprint</td></tr>
+<tr><td>4</td><td>DPS310 availability (some distributors list it obsolete)</td><td>Check JLCPCB stock on order day; DPS368 needs a driver check first</td></tr>
+<tr><td>5</td><td>AP7361C suffix</td><td>Order exactly AP7361C-33E-13 (SOT-223, not SOT-223R)</td></tr>
+<tr><td>6</td><td>Crystal start-up margin</td><td>Compute gm_crit with the YXC ESR; compare with DS8626</td></tr>
+<tr><td>7</td><td>USB-C part vs footprint</td><td>Match the exact LCSC connector to the footprint</td></tr>
+<tr><td>8</td><td>Betaflight config not compiled</td><td>Build <code>DWIJF405</code></td></tr>
+<tr><td>9</td><td>Cost</td><td>Real JLCPCB quote</td></tr>
+</table>
+<p class="small">Accepted V1 limitations: two-layer noise margin, no mounting holes (carrier needed), no DShot/RPM filter with Bullet 35A v1, marginal WS2812 drive, no ESD on headers, no reverse-polarity protection on 5 V, ArduPilot not yet supported (needs its own hwdef).</p>
+
+<!-- =========================== 24 =========================== -->
+<h2 id="s24">24. References</h2>
+<ul>
+<li><a href="https://support.betaflight.com/targets/MATEKF405TE">Betaflight MATEKF405TE target config</a>: pin, timer and driver reference</li>
+<li>STM32F405 datasheet DS8626 (<a href="https://www.mouser.com/datasheet/2/389/stm32f405rg-1851084.pdf">PDF</a>), ST AN2867 oscillator guide, AN4488</li>
+<li><a href="https://pcbsync.com/wp-content/uploads/2026/07/ICM-42688-P-Datasheet-TDK.pdf">TDK ICM-42688-P datasheet DS-000347</a>: pin table, decoupling BOM, package</li>
+<li><a href="https://dtsheet.com/doc/1577649/infineon-dps310-pressure-sensor-pb-v01_00-en">Infineon DPS310 product brief</a>: pin configuration</li>
+<li><a href="https://learn.adafruit.com/adafruit-dps310-precision-barometric-pressure-sensor?view=all">Adafruit DPS310 guide</a>: SDO low = 0x76</li>
+<li><a href="https://www.ti.com/lit/pdf/SBVS338">TI TPS7A20 datasheet</a>: SOT-23-5 pinout, smart enable</li>
+<li><a href="https://static.chipdip.ru/lib/709/DOC017709829.pdf">Diodes AP7361C datasheet</a>: E vs ER pinouts, capacitors, θJA</li>
+<li><a href="https://lcsc.com/product-detail/Crystals_YXC-Crystal-Oscillators-X32258MOB4SI_C2682775.html">YXC X32258MOB4SI on LCSC</a></li>
+<li>LCSC: <a href="https://www.lcsc.com/product-detail/C15742.html">STM32F405RGT6 C15742</a>, <a href="https://www.lcsc.com/product-detail/C1850418.html">ICM-42688-P C1850418</a>, <a href="https://lcsc.com/product-detail/Sensors_Infineon_DPS310XTSA1_DPS310XTSA1_C130156.html">DPS310 C130156</a>, <a href="https://www.lcsc.com/product-detail/C2862740.html">TPS7A2033 C2862740</a></li>
+<li><a href="https://emaxusa2.freshdesk.com/support/solutions/articles/19000053142-bullet-35a-esc">EMAX Bullet 35A FAQ</a></li>
+</ul>
+</main>
+</div>
+<script>
+// ---- LQFP-64 pinout data: [pin, name, board function, class] ----
+const P = [
+ [1,"VBAT","+3V3 + C105 100 nF","pwr"],[2,"PC13","unused","un"],[3,"PC14","IMU_CS (U301 pin 12)","sens"],[4,"PC15","IMU_INT (U301 pin 4)","sens"],
+ [5,"PH0","OSC_IN, Y101","mcu"],[6,"PH1","OSC_OUT, Y101","mcu"],[7,"NRST","reset, C111, J702","mcu"],[8,"PC0","unused","un"],
+ [9,"PC1","unused","un"],[10,"PC2","unused","un"],[11,"PC3","unused","un"],[12,"VSSA","GND","pwr"],
+ [13,"VDDA","FB101 + C109 + C110","pwr"],[14,"PA0","UART4 TX (J504)","sig"],[15,"PA1","UART4 RX (J504)","sig"],[16,"PA2","UART2 TX (J501 RX)","sig"],
+ [17,"PA3","UART2 RX (J501 RX)","sig"],[18,"VSS","GND","pwr"],[19,"VDD","+3V3 + C101","pwr"],[20,"PA4","unused","un"],
+ [21,"PA5","SPI1_SCK (IMU)","sens"],[22,"PA6","unused","un"],[23,"PA7","SPI1_MOSI (IMU)","sens"],[24,"PC4","VBAT_ADC","sig"],
+ [25,"PC5","CURR_ADC test pad TP801","sig"],[26,"PB0","unused","un"],[27,"PB1","LED strip (R807)","sig"],[28,"PB2","BOOT1, R102 to GND","mcu"],
+ [29,"PB10","unused","un"],[30,"PB11","unused","un"],[31,"VCAP_1","C107 2.2 µF to GND only","pwr"],[32,"VDD","+3V3 + C102","pwr"],
+ [33,"PB12","unused","un"],[34,"PB13","unused","un"],[35,"PB14","unused","un"],[36,"PB15","M3 (R603)","sig"],
+ [37,"PC6","unused","un"],[38,"PC7","unused","un"],[39,"PC8","M2 (R602)","sig"],[40,"PC9","M1 (R601)","sig"],
+ [41,"PA8","M4 (R604)","sig"],[42,"PA9","UART1 TX (J502)","sig"],[43,"PA10","UART1 RX (J502)","sig"],[44,"PA11","USB D−","mcu"],
+ [45,"PA12","USB D+","mcu"],[46,"PA13","SWDIO (J702)","mcu"],[47,"VCAP_2","C108 2.2 µF to GND only","pwr"],[48,"VDD","+3V3 + C103","pwr"],
+ [49,"PA14","SWCLK (J702)","mcu"],[50,"PA15","unused","un"],[51,"PC10","UART3 TX (J503)","sig"],[52,"PC11","UART3 RX (J503)","sig"],
+ [53,"PC12","UART5 TX (J505)","sig"],[54,"PD2","UART5 RX (J505)","sig"],[55,"PB3","unused","un"],[56,"PB4","SPI1_MISO (IMU)","sens"],
+ [57,"PB5","LED0 blue (D802)","sig"],[58,"PB6","LED1 green (D803)","sig"],[59,"PB7","I2C1_SDA (baro)","sens"],[60,"BOOT0","R101 to GND + SW101","mcu"],
+ [61,"PB8","I2C1_SCL (baro)","sens"],[62,"PB9","beeper (Q801)","sig"],[63,"VSS","GND","pwr"],[64,"VDD","+3V3 + C104","pwr"]
+];
+const col = c => ({pwr:"var(--pwr)",sens:"var(--sens)",sig:"var(--sig)",mcu:"var(--mcu)",un:"var(--gnd)"}[c]);
+(function drawLQFP(){
+  const svg=document.getElementById('lqfp'); const NS='http://www.w3.org/2000/svg';
+  const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;svg.appendChild(e);return e;};
+  const x0=270,y0=250,S=360, step=S/17;
+  el('rect',{x:x0,y:y0,width:S,height:S,rx:8,fill:'none',stroke:'var(--mcu)','stroke-width':2});
+  el('circle',{cx:x0+18,cy:y0+18,r:6,fill:'var(--ink)'});
+  el('text',{x:x0+36,y:y0+23,'font-size':12,style:'fill:var(--muted)'},'pin 1');
+  el('text',{x:x0+S/2,y:y0+S/2-6,'text-anchor':'middle','font-size':20,'font-weight':700,style:'fill:var(--mcu)'},'STM32F405RGT6');
+  el('text',{x:x0+S/2,y:y0+S/2+18,'text-anchor':'middle','font-size':13,style:'fill:var(--muted)'},'LQFP-64 · top view');
+  P.forEach(([n,name,fn,c])=>{
+    let i; const color=col(c); const lab=n+' '+name+' · '+fn;
+    if(n<=16){i=n-1;const py=y0+(i+1)*step,px=x0; el('line',{x1:px-14,y1:py,x2:px,y2:py,stroke:color,'stroke-width':3});
+      el('text',{x:px-20,y:py+4,'font-size':10.5,'text-anchor':'end',style:'fill:'+color},lab);}
+    else if(n<=32){i=n-17;const px=x0+(i+1)*step,py=y0+S; el('line',{x1:px,y1:py,x2:px,y2:py+14,stroke:color,'stroke-width':3});
+      el('text',{x:px+4,y:py+20,'font-size':10.5,'text-anchor':'end',transform:`rotate(-90 ${px+4} ${py+20})`,style:'fill:'+color},lab);}
+    else if(n<=48){i=n-33;const py=y0+S-(i+1)*step,px=x0+S; el('line',{x1:px,y1:py,x2:px+14,y2:py,stroke:color,'stroke-width':3});
+      el('text',{x:px+20,y:py+4,'font-size':10.5,style:'fill:'+color},lab);}
+    else {i=n-49;const px=x0+S-(i+1)*step,py=y0; el('line',{x1:px,y1:py-14,x2:px,y2:py,stroke:color,'stroke-width':3});
+      el('text',{x:px+4,y:py-20,'font-size':10.5,'text-anchor':'start',transform:`rotate(-90 ${px+4} ${py-20})`,style:'fill:'+color},lab);}
+  });
+})();
+(function pinTable(){
+  const t=document.getElementById('pintable');
+  let h='<tr><th>Pin</th><th>Name</th><th>Net / function on this board</th><th>Group</th></tr>';
+  const g={pwr:'Power',sens:'Sensor bus',sig:'I/O',mcu:'Clock/reset/boot/USB/SWD',un:'Unused'};
+  P.forEach(([n,name,fn,c])=>{ h+=`<tr><td>${n}</td><td>${name}</td><td>${fn}</td><td style="color:${col(c)};font-weight:600">${g[c]}</td></tr>`; });
+  t.innerHTML=h;
+})();
+</script>
+
+</body>
+</html>
