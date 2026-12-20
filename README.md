@@ -16,6 +16,12 @@
 <br><sub>Top and bottom of the real manufacturing Gerbers, rendered from <code>manufacturing/jlcpcb/gerbers</code>. The bottom view is mirrored as seen from below.</sub>
 </p>
 
+<p align="center">
+<img src="docs/images/render_3d_drone.jpg" width="49%" alt="3D render of the DWIJ-F405 at an angle beside a drone in flight">
+<img src="docs/images/render_3d_board.jpg" width="49%" alt="Angled 3D render of the assembled DWIJ-F405">
+<br><sub>3D renders of the assembled board, with every part placed from the KiCad layout and the surface taken from the same Gerbers. These are renders, not photographs: no board has been built yet. The drone is the AERONEX airframe model, shown for context and not to scale.</sub>
+</p>
+
 > [!IMPORTANT]
 > **Project status: design complete, not yet flown.**
 > The schematic, PCB (DRC: 0 errors, 0 unconnected), Gerbers, BOM/CPL and the Betaflight target are finished, and every firmware pin was cross-checked against the PCB nets. **No board has been powered on yet.** [`docs/status.md`](docs/status.md) lists exactly what has and hasn't been verified.
