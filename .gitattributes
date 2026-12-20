@@ -11,7 +11,17 @@
 fp-lib-table    text eol=lf
 sym-lib-table   text eol=lf
 # Gerbers / drill: keep byte-exact
-*.gtl *.gbl *.gts *.gbs *.gto *.gbo *.gtp *.gbp *.gm1 *.drl *.gbrjob -text
+*.gtl -text
+*.gbl -text
+*.gts -text
+*.gbs -text
+*.gto -text
+*.gbo -text
+*.gtp -text
+*.gbp -text
+*.gm1 -text
+*.drl -text
+*.gbrjob -text
 # Binary
 *.hex   -text
 *.zip   binary
